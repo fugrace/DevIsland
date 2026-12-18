@@ -39,15 +39,19 @@ extension Dashboard {
             .background(active ? tile : .clear, in: Capsule()).contentShape(Capsule())
         }.buttonStyle(WidgetButton()).accessibilityAddTraits(active ? .isSelected : [])
       }
-      Spacer(minLength: 6)
+    }
+    .padding(.horizontal, 174)
+    .frame(maxWidth: .infinity, alignment: .center)
+    .overlay(alignment: .trailing) {
       TimelineView(.everyMinute) { context in
         HStack(spacing: 8) {
           Image(systemName: "calendar").foregroundStyle(lilac)
           Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
-          Text(context.date, style: .time).monospacedDigit().foregroundStyle(ink)
+          Text(context.date, style: .time).monospacedDigit().foregroundStyle(ink).fixedSize()
         }.environment(\.locale, Locale(identifier: Language.codes[Language.resolved.rawValue]))
           .font(.system(size: 12, weight: .medium)).foregroundStyle(subdued).lineLimit(1)
-      }
+          .minimumScaleFactor(0.75)
+      }.frame(width: 164, alignment: .trailing)
     }
   }
   var miniSystem: some View {
