@@ -209,6 +209,10 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     schedule()
     if CommandLine.arguments.contains("--test") { test() }
     if CommandLine.arguments.contains("--bar") { editBar() }
+    if CommandLine.arguments.contains("--media") && Module.media.enabled {
+      m.tab = 3
+      m.section = .media
+    }
     if CommandLine.arguments.contains("--tools") { m.tab = 3 }
     if CommandLine.arguments.contains("--processes") { m.tab = 1 }
     if CommandLine.arguments.contains("--quick") { m.tab = 2 }
@@ -424,6 +428,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     if let app = NSWorkspace.shared.frontmostApplication { remember(app) }
     checkSide(force: true)
     m.open = true
+    m.media.visible(true)
     m.update()
     schedule()
     watchClicks()
@@ -464,6 +469,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     m.overClose = false
     m.pinned = false
     m.open = false
+    m.media.visible(false)
     m.tasks.removeAll()
     m.entries = []
     schedule()
@@ -759,6 +765,20 @@ if CommandLine.arguments.contains("--check-shortcuts") {
   }
   let domain = "DevIsland.Tests." + UUID().uuidString
   let defaults = UserDefaults(suiteName: domain)!
+  precondition(Language.preference(defaults) == .system)
+  precondition(Language.detect(["en-US", "tr-TR"]) == .english)
+  precondition(Language.detect(["tr-TR", "en-US"]) == .turkish)
+  defaults.set(Language.french.rawValue, forKey: "language")
+  precondition(Language.preference(defaults) == .french)
+  defaults.removeObject(forKey: "language")
+  precondition(Language.preference(defaults) == .system)
+  for source in Player.allCases {
+    PlayerEvents(player: source, pid: 0).validateSelectors()
+    precondition(source.web.scheme == "https")
+    precondition(Track.duration(source == .spotify ? 125000 : 125, for: source) == 125)
+  }
+  precondition(Track.stamp(125) == "2:05")
+  print("System language and media checks passed")
   let list = Shortcuts(defaults)
   precondition(list.items.isEmpty)
   let urls = [

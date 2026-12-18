@@ -88,6 +88,7 @@ class Monitor: ObservableObject {
   var previous = measure(), last = ProcessInfo.processInfo.systemUptime
   var tasks = [Int32: TaskReading](), taskTime = 0.0
 
+  let media = MediaSession()
   let library = Shortcuts()
   var picking = false
   var close: () -> Void = {}

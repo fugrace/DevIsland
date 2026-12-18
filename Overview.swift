@@ -42,6 +42,11 @@ extension Dashboard {
     }
     .padding(.horizontal, 174)
     .frame(maxWidth: .infinity, alignment: .center)
+    .overlay(alignment: .leading) {
+      if Module.media.enabled {
+        MediaBadge(m: m, session: m.media).frame(width: 164, alignment: .leading)
+      }
+    }
     .overlay(alignment: .trailing) {
       TimelineView(.everyMinute) { context in
         HStack(spacing: 8) {

@@ -3,11 +3,13 @@ import SwiftUI
 import UserNotifications
 
 enum Module: Int, CaseIterable, Identifiable {
-  case focus, shelf
+  case focus, shelf, media
   var id: Int { rawValue }
-  var title: String { [L("Odak", "Focus"), L("Dosya rafı", "File shelf")][id] }
-  var symbol: String { ["timer", "tray.full"][id] }
-  var color: Color { [mint, lilac][id] }
+  var title: String {
+    [L("Odak", "Focus"), L("Dosya rafı", "File shelf"), L("Medya", "Media")][id]
+  }
+  var symbol: String { ["timer", "tray.full", "music.note"][id] }
+  var color: Color { [mint, lilac, sky][id] }
   var enabled: Bool { !UserDefaults.standard.bool(forKey: "off.\(id)") }
 }
 extension Monitor {
@@ -17,6 +19,7 @@ extension Monitor {
     if was {
       if section == mod { section = nil }
       if mod == .focus { resetClock() }
+      if mod == .media { media.disconnect() }
 
     }
     objectWillChange.send()

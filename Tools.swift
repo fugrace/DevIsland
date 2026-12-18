@@ -49,6 +49,7 @@ struct Tools: View {
         switch mod {
         case .focus: focus
         case .shelf: shelf
+        case .media: MediaPane(session: m.media)
 
         }
       } else {
@@ -67,12 +68,13 @@ struct Tools: View {
                   Image(systemName: mod.symbol).font(.system(size: 26, weight: .medium))
                     .foregroundStyle(mod.color).frame(width: 58, height: 58).background(
                       mod.color.opacity(0.13), in: Circle())
-                  Text(mod.title).font(.headline)
+                  Text(mod.title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                   Text(
                     mod == .focus
                       ? (m.deadline != nil
                         ? m.timeLabel : L("Zamanlayıcı ve Pomodoro", "Timer & Pomodoro"))
-                      : L("Dosyaları buraya sürükle", "Drag files here")
+                      : mod == .media
+                        ? "Spotify · Apple Music" : L("Dosyaları buraya sürükle", "Drag files here")
                   ).font(.caption).foregroundStyle(subdued).multilineTextAlignment(.center)
                     .lineLimit(2).frame(height: 32)
                 }.padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 188).background(

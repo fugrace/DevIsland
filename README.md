@@ -16,6 +16,12 @@ On first launch, DevIsland follows the macOS preferred language list. It selects
 
 Supported languages include Arabic, Bengali, Chinese (Simplified), English, French, Hindi, Indonesian, Portuguese, Russian, Spanish, Turkish and Urdu.
 
+## Media
+
+Open **Tools → Media** to select Spotify or Apple Music. Open the desktop player, then choose **Connect** and allow macOS Automation if prompted. DevIsland can show the track title and artist and send previous, play/pause and next commands. Playback access is opt-in. Track polling stops while the panel is closed. Disconnect with the eject button or disable Media in Settings.
+
+If a desktop player is missing, its link opens the web player. YouTube Music is available as a browser link. Browser links do not provide playback controls. DevIsland does not request music account passwords or store listening history.
+
 ## Privacy and checks
 
 Preferences and shortcut identifiers or paths stay local. Process statistics are sampled on the Processes tab. Optional Accessibility access lets automatic positioning measure menu frames. Timer notifications are opt-in. No analytics or remote service is required.

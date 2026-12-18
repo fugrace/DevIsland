@@ -4,9 +4,11 @@ enum Language: Int, CaseIterable {
   case system, turkish, english, chinese, hindi, spanish, arabic, french, bengali, portuguese,
     indonesian, urdu, russian
   static let codes = ["", "tr", "en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "id", "ur", "ru"]
-  static var current: Self {
-    Self(rawValue: UserDefaults.standard.integer(forKey: "language")) ?? .system
+  static func preference(_ defaults: UserDefaults) -> Self {
+    guard let saved = defaults.object(forKey: "language") as? Int else { return .system }
+    return Self(rawValue: saved) ?? .system
   }
+  static var current: Self { preference(.standard) }
   static func detect(_ languages: [String]) -> Self {
     for language in languages {
       let code = language.lowercased().prefix(while: { $0 != "-" && $0 != "_" })
@@ -66,6 +68,15 @@ enum Language: Int, CaseIterable {
       Center|居中|बीच में|Centro|وسط|Centre|মাঝে|Centro|Tengah|درمیان|По центру
       Allow left menu measurement…|允许测量左侧菜单…|बायाँ मेनू मापने दें…|Permitir medir el menú izquierdo…|السماح بقياس القائمة اليسرى…|Autoriser la mesure du menu gauche…|বাম মেনু মাপার অনুমতি দিন…|Permitir medir o menu esquerdo…|Izinkan pengukuran menu kiri…|بائیں مینو کی پیمائش کی اجازت دیں…|Разрешить измерение левого меню…
       Compact panel|紧凑面板|कॉम्पैक्ट पैनल|Panel compacto|لوحة مصغرة|Panneau compact|ছোট প্যানেল|Painel compacto|Panel ringkas|مختصر پینل|Компактная панель
+      Media|媒体|मीडिया|Multimedia|الوسائط|Médias|মিডিয়া|Mídia|Media|میڈیا|Медиа
+      Connect|连接|जोड़ें|Conectar|اتصال|Connecter|সংযোগ করুন|Conectar|Hubungkan|منسلک کریں|Подключить
+      Disconnect|断开连接|डिस्कनेक्ट करें|Desconectar|قطع الاتصال|Déconnecter|বিচ্ছিন্ন করুন|Desconectar|Putuskan|منقطع کریں|Отключить
+      Open|打开|खोलें|Abrir|فتح|Ouvrir|খুলুন|Abrir|Buka|کھولیں|Открыть
+      Open in browser|在浏览器中打开|ब्राउज़र में खोलें|Abrir en el navegador|فتح في المتصفح|Ouvrir dans le navigateur|ব্রাউজারে খুলুন|Abrir no navegador|Buka di peramban|براؤزر میں کھولیں|Открыть в браузере
+      Previous|上一首|पिछला|Anterior|السابق|Précédent|আগেরটি|Anterior|Sebelumnya|پچھلا|Предыдущий
+      Next|下一首|अगला|Siguiente|التالي|Suivant|পরেরটি|Próximo|Berikutnya|اگلا|Следующий
+      Playback controls require the desktop app.|播放控制需要桌面应用。|नियंत्रण के लिए डेस्कटॉप ऐप चाहिए।|Los controles requieren la app de escritorio.|يتطلب التحكم بالتشغيل تطبيق سطح المكتب.|Les commandes nécessitent l’app de bureau.|নিয়ন্ত্রণের জন্য ডেস্কটপ অ্যাপ প্রয়োজন।|Os controles exigem o app de desktop.|Kontrol memerlukan aplikasi desktop.|کنٹرول کے لیے ڈیسک ٹاپ ایپ درکار ہے۔|Для управления нужно настольное приложение.
+      Check Automation permission and try again.|请检查自动化权限后重试。|ऑटोमेशन अनुमति जाँचकर फिर कोशिश करें।|Revisa el permiso de automatización y vuelve a intentar.|تحقق من إذن الأتمتة وحاول مجددًا.|Vérifiez l’autorisation d’automatisation et réessayez.|অটোমেশনের অনুমতি দেখে আবার চেষ্টা করুন।|Verifique a permissão de automação e tente novamente.|Periksa izin otomatisasi dan coba lagi.|آٹومیشن کی اجازت چیک کر کے دوبارہ کوشش کریں۔|Проверьте разрешение на автоматизацию и повторите попытку.
       Theme|主题|थीम|Tema|المظهر|Thème|থিম|Tema|Tema|تھیم|Тема
       Black|黑色|काला|Negro|أسود|Noir|কালো|Preto|Hitam|سیاہ|Чёрная
       Glass|玻璃|काँच|Cristal|زجاجي|Verre|কাচ|Vidro|Kaca|شیشہ|Стекло

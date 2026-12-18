@@ -1,0 +1,327 @@
+import AppKit
+import SwiftUI
+
+enum Player: String, CaseIterable {
+  case spotify = "Spotify"
+  case music = "Apple Music"
+  var bundle: String { self == .spotify ? "com.spotify.client" : "com.apple.Music" }
+  var url: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) }
+  var running: NSRunningApplication? {
+    NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+  }
+  var web: URL {
+    URL(string: self == .spotify ? "https://open.spotify.com/" : "https://music.apple.com/")!
+  }
+  var accent: Color { self == .spotify ? mint : (light ? .red : .pink) }
+  var icon: NSImage? { url.map { NSWorkspace.shared.icon(forFile: $0.path) } }
+}
+struct Track {
+  var name = "", artist = ""
+  var playing = false
+  var position = 0.0, duration = 0.0
+  static func duration(_ raw: Double, for player: Player) -> Double {
+    guard raw.isFinite && raw > 0 else { return 0 }
+    return player == .spotify ? raw / 1000 : raw
+  }
+  static func stamp(_ value: Double) -> String {
+    let seconds = Int(min(999999, max(0, value.isFinite ? value : 0)))
+    return String(format: "%d:%02d", seconds / 60, seconds % 60)
+  }
+}
+
+// Track access is limited to the running player explicitly selected in the media pane.
+enum PlaybackCommand: String {
+  case toggle = "PlPs"
+  case next = "Next"
+  case previous = "Prev"
+}
+struct PlayerEvents {
+  typealias Descriptor = NSAppleEventDescriptor
+  let player: Player
+  let pid: pid_t
+  private func code(_ s: String) -> UInt32 { s.utf8.reduce(0) { ($0 << 8) | UInt32($1) } }
+  private func property(_ key: String, inside container: Descriptor = .null()) -> Descriptor {
+    let record = Descriptor.record()
+    record.setDescriptor(Descriptor(typeCode: code("prop")), forKeyword: code("want"))
+    record.setDescriptor(Descriptor(enumCode: code("prop")), forKeyword: code("form"))
+    record.setDescriptor(Descriptor(typeCode: code(key)), forKeyword: code("seld"))
+    record.setDescriptor(container, forKeyword: code("from"))
+    return record.coerce(toDescriptorType: code("obj "))!
+  }
+  func validateSelectors() {
+    precondition(property("pnam", inside: property("pTrk")).descriptorType == code("obj "))
+    precondition(code("PlPs") == 0x506c_5073)
+  }
+  private func send(_ suite: String, _ id: String, _ object: Descriptor? = nil) throws -> Descriptor
+  {
+    let request = Descriptor(
+      eventClass: code(suite), eventID: code(id),
+      targetDescriptor: Descriptor(processIdentifier: pid), returnID: -1, transactionID: 0)
+    if let object { request.setParam(object, forKeyword: code("----")) }
+    let reply = try request.sendEvent(options: [.waitForReply, .neverInteract], timeout: 3)
+    let error = reply.paramDescriptor(forKeyword: code("errn"))?.int32Value ?? 0
+    if error != 0 { throw NSError(domain: NSOSStatusErrorDomain, code: Int(error)) }
+    return reply.paramDescriptor(forKeyword: code("----")) ?? .null()
+  }
+  func read(_ action: PlaybackCommand?) throws -> Track {
+    if let action {
+      _ = try send(player == .spotify ? "spfy" : "hook", action.rawValue)
+    }
+    let status = try send("core", "getd", property("pPlS"))
+    var result = Track()
+    result.playing = status.enumCodeValue == code("kPSP")
+    let track = property("pTrk")
+    func get(_ key: String) -> Descriptor? {
+      try? send("core", "getd", property(key, inside: track))
+    }
+    guard let name = get("pnam")?.stringValue, !name.isEmpty else { return result }
+    result.name = name
+    result.artist = get("pArt")?.stringValue ?? ""
+    result.duration = Track.duration(get("pDur")?.doubleValue ?? 0, for: player)
+    result.position = (try? send("core", "getd", property("pPos")).doubleValue) ?? 0
+    return result
+  }
+}
+final class MediaSession: ObservableObject {
+  @Published private(set) var player: Player?
+  @Published private(set) var track = Track()
+  @Published private(set) var busy = false
+  @Published private(set) var failed: Player?
+  private var generation = 0
+  private var timer: Timer?
+  private let queue = DispatchQueue(label: "dev.devisland.media", qos: .utility)
+  func visible(_ value: Bool) {
+    timer?.invalidate()
+    timer = nil
+    guard value, player != nil, Module.media.enabled else { return }
+    refresh()
+    timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+      self?.refresh()
+    }
+  }
+  func disconnect() {
+    generation += 1
+    visible(false)
+    player = nil
+    track = Track()
+    failed = nil
+    busy = false
+  }
+  func connect(_ source: Player) {
+    guard Module.media.enabled, source.running != nil else { return }
+    disconnect()
+    player = source
+    visible(true)
+  }
+  func refresh(_ action: PlaybackCommand? = nil) {
+    guard !busy, let player else { return }
+    guard let app = player.running else {
+      disconnect()
+      return
+    }
+    let events = PlayerEvents(player: player, pid: app.processIdentifier)
+    let token = generation
+    busy = true
+    queue.async { [weak self] in
+      let result = try? events.read(action)
+      DispatchQueue.main.async { [weak self] in
+        guard let self, token == self.generation else { return }
+        self.busy = false
+        if let result {
+          self.track = result
+        } else {
+          self.disconnect()
+          self.failed = player
+        }
+      }
+    }
+  }
+}
+
+struct MediaBadge: View {
+  @ObservedObject var m: Monitor
+  @ObservedObject var session: MediaSession
+  var body: some View {
+    HStack(spacing: 6) {
+      Button {
+        m.editingBar = false
+        m.tab = 3
+        m.section = .media
+      } label: {
+        HStack(spacing: 6) {
+          Image(systemName: session.track.playing ? "waveform" : "music.note").foregroundStyle(
+            session.player?.accent ?? lilac)
+          Text(
+            session.track.name.isEmpty
+              ? session.player?.rawValue ?? Module.media.title : session.track.name
+          )
+          .lineLimit(1).font(.system(size: 12, weight: .semibold))
+        }.padding(.horizontal, 10).frame(height: 28).background(tile, in: Capsule()).contentShape(
+          Capsule())
+      }.help(Module.media.title)
+      if session.player != nil {
+        Button {
+          session.refresh(.toggle)
+        } label: {
+          Image(systemName: session.track.playing ? "pause.fill" : "play.fill").frame(
+            width: 26, height: 26)
+        }.help(session.track.playing ? L("Duraklat", "Pause") : L("Başlat", "Start")).disabled(
+          session.busy)
+      }
+    }
+  }
+}
+
+struct MediaPane: View {
+  @ObservedObject var session: MediaSession
+  @State private var activePlayers = Set<Player>()
+  @State private var launchError = false
+  func update() { activePlayers = Set(Player.allCases.filter { $0.running != nil }) }
+  func open(_ source: Player) {
+    launchError = false
+    guard let url = source.url else {
+      NSWorkspace.shared.open(source.web)
+      return
+    }
+    NSWorkspace.shared.openApplication(at: url, configuration: .init()) { _, err in
+      DispatchQueue.main.async {
+        launchError = err != nil
+        update()
+      }
+    }
+  }
+  @ViewBuilder func logo(_ source: Player, _ size: CGFloat) -> some View {
+    if let icon = source.icon {
+      Image(nsImage: icon).resizable().scaledToFit().frame(width: size, height: size)
+    } else {
+      Image(systemName: "music.note").font(.title2).foregroundStyle(source.accent).frame(
+        width: size, height: size
+      ).background(source.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+    }
+  }
+  var body: some View {
+    Group {
+      if let player = session.player {
+        controls(player)
+      } else {
+        VStack(spacing: 8) {
+          ForEach(Player.allCases, id: \.self) { source in
+            let installed = source.url != nil
+            let running = activePlayers.contains(source)
+            Button {
+              if running {
+                launchError = false
+                session.connect(source)
+              } else {
+                open(source)
+              }
+            } label: {
+              HStack(spacing: 10) {
+                logo(source, 34)
+                Text(source.rawValue).font(.headline)
+                Spacer()
+                Text(
+                  running
+                    ? L("Bağlan", "Connect")
+                    : installed ? L("Aç", "Open") : L("Tarayıcıda aç", "Open in browser")
+                ).font(.system(size: 12, weight: .semibold))
+                  .foregroundStyle(source.accent)
+                Image(systemName: running ? "link" : "arrow.up.right").foregroundStyle(
+                  source.accent)
+              }.padding(.horizontal, 12).frame(height: 54).background(
+                tile, in: RoundedRectangle(cornerRadius: 14)
+              ).contentShape(Rectangle())
+            }
+          }
+          Link(destination: URL(string: "https://music.youtube.com/")!) {
+            HStack {
+              Image(systemName: "play.circle.fill").foregroundStyle(.red)
+              Text("YouTube Music")
+              Spacer()
+              Text(L("Tarayıcıda aç", "Open in browser"))
+              Image(systemName: "arrow.up.right")
+            }.font(.caption).padding(.horizontal, 14).frame(height: 30)
+          }
+          if session.failed != nil {
+            Text(
+              L(
+                "Otomasyon iznini kontrol edip tekrar dene.",
+                "Check Automation permission and try again.")
+            ).font(.caption).foregroundStyle(.orange)
+          } else if launchError {
+            Text(L("Uygulama açılamadı", "Could not launch app")).font(.caption)
+          } else {
+            Text(
+              L(
+                "Oynatma kontrolleri masaüstü uygulaması gerektirir.",
+                "Playback controls require the desktop app.")
+            ).font(.caption).foregroundStyle(subdued)
+          }
+        }
+      }
+    }.lineLimit(1).minimumScaleFactor(0.72)
+      .onAppear { update() }
+      .onReceive(
+        NSWorkspace.shared.notificationCenter.publisher(
+          for: NSWorkspace.didLaunchApplicationNotification)
+      ) { _ in update() }
+      .onReceive(
+        NSWorkspace.shared.notificationCenter.publisher(
+          for: NSWorkspace.didTerminateApplicationNotification)
+      ) { _ in update() }
+  }
+  func controls(_ source: Player) -> some View {
+    let t = session.track
+    return VStack(spacing: 12) {
+      HStack(spacing: 12) {
+        Button {
+          open(source)
+        } label: {
+          logo(source, 56)
+        }.help(source.rawValue)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(t.name.isEmpty ? source.rawValue : t.name).font(.headline)
+          Text(t.artist.isEmpty ? source.rawValue : t.artist).foregroundStyle(subdued).font(
+            .caption)
+        }
+        Spacer()
+        Button {
+          session.disconnect()
+        } label: {
+          Image(systemName: "eject.fill").frame(width: 30, height: 30).background(
+            tile, in: Circle())
+        }.help(L("Bağlantıyı kes", "Disconnect"))
+      }
+      if t.duration > 0 {
+        HStack {
+          Text(Track.stamp(t.position))
+          ProgressView(value: min(t.duration, max(0, t.position)), total: t.duration).tint(
+            source.accent)
+          Text(Track.stamp(t.duration))
+        }.font(.caption.monospacedDigit()).foregroundStyle(subdued)
+      }
+      HStack(spacing: 24) {
+        Button {
+          session.refresh(.previous)
+        } label: {
+          Image(systemName: "backward.end.fill").frame(width: 32, height: 32)
+        }.help(L("Önceki", "Previous"))
+        Button {
+          session.refresh(.toggle)
+        } label: {
+          Image(systemName: t.playing ? "pause.fill" : "play.fill").frame(width: 44, height: 44)
+            .background(source.accent, in: Circle()).foregroundStyle(
+              light ? Color.white : Color.black)
+        }.help(t.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
+        Button {
+          session.refresh(.next)
+        } label: {
+          Image(systemName: "forward.end.fill").frame(width: 32, height: 32)
+        }.help(L("Sonraki", "Next"))
+      }.disabled(session.busy).font(.title3).buttonStyle(WidgetButton())
+    }.padding(16).background(
+      LinearGradient(
+        colors: [source.accent.opacity(0.12), tile], startPoint: .topLeading,
+        endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+  }
+}
