@@ -1,4 +1,5 @@
 <div align="center">
+<img src="Resources/DevIsland.png" width="104" alt="DevIsland icon">
 
 # DevIsland
 
@@ -52,7 +53,7 @@ The screenshots show the native interface with sample readings and example apps.
 
 | Feature | How to use it |
 | --- | --- |
-| Processes | Click CPU or RAM to sort. Expand a grouped row to inspect individual processes. One fully used core counts as 100% in this view. |
+| Processes | Search by app, process name or PID. Click CPU or RAM to sort. Expand a grouped row to inspect individual processes. One fully used core counts as 100% in this view. |
 | Shortcuts | Click a suggested Apple app to add it, or use **Add app** to pick your own. No favorites are preselected. |
 | File shelf | Drag files toward the notch, then drop them on the shelf. Drag them out to another app. Removing a reference leaves the original file alone. |
 | Focus | Start a timer from the dashboard or open **Tools → Focus** for duration presets and Pomodoro sessions. |

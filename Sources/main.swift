@@ -39,8 +39,12 @@ final class Sensor: NSHostingView<Wing> {
 
   override func rightMouseDown(with event: NSEvent) { options() }
 }
-func window() -> NSPanel {
-  let panel = NSPanel(
+final class DashboardPanel: NSPanel {
+  override var canBecomeKey: Bool { true }
+}
+func window(interactive: Bool = false) -> NSPanel {
+  let type: NSPanel.Type = interactive ? DashboardPanel.self : NSPanel.self
+  let panel = type.init(
     contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
     defer: false)
   panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
@@ -60,7 +64,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) { completionHandler([.banner, .sound]) }
   let m = Monitor(), top = window()
-  let surface = NSView(), bodyPanel = window(), bodyView = NSView(), bodyBlur = NSVisualEffectView()
+  let surface = NSView(), bodyPanel = window(interactive: true), bodyView = NSView(), bodyBlur = NSVisualEffectView()
   let blur = NSVisualEffectView()
   let notchFill = NSView()
   let leftShoulder = PanelShoulder(left: true), rightShoulder = PanelShoulder(left: false)
@@ -192,6 +196,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     bodyBlur.state = .active
     bodyBlur.appearance = NSAppearance(named: .darkAqua)
     bodyView.addSubview(bodyBlur)
+    bodyPanel.becomesKeyOnlyIfNeeded = true
     bodyPanel.contentView = bodyView
     applyTheme()
     surface.layer?.masksToBounds = true
@@ -441,7 +446,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
         sensor.trackClose(sensor.convert(self.top.convertPoint(fromScreen: p), from: nil))
       }
       if self.m.editingHome || self.m.editingBar || self.m.shelfOpen || self.m.picking
-        || self.menuOpen || self.m.pinned
+        || self.menuOpen || self.m.pinned || (self.bodyPanel.firstResponder as? NSTextView)?.isFieldEditor == true
         || self.bodyPanel.frame.insetBy(dx: -5, dy: -5).contains(p)
         || self.top.frame.insetBy(dx: -5, dy: -5).contains(p)
       {
@@ -453,6 +458,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     }
   }
   func hide(immediate: Bool = false) {
+    bodyPanel.makeFirstResponder(nil)
     finishPreview()
     for observer in mouseMonitors { NSEvent.removeMonitor(observer) }
     mouseMonitors.removeAll()
@@ -473,6 +479,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     m.open = false
     m.media.visible(false)
     m.tasks.removeAll()
+    m.processQuery = ""
     m.entries = []
     schedule()
   }
@@ -634,6 +641,19 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       )
       print("Process totals and thresholds passed")
     }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+      func searchField(_ view: NSView) -> NSSearchField? {
+        if let field = view as? NSSearchField { return field }
+        return view.subviews.compactMap(searchField).first
+      }
+      guard let field = searchField(self.dashboard) else { fatalError("Missing process search") }
+      precondition(self.bodyPanel.canBecomeKey && self.bodyPanel.makeFirstResponder(field))
+      guard let editor = field.currentEditor() else { fatalError("Search cannot accept input") }
+      editor.insertText("DevIsland")
+      precondition(self.m.processQuery == "DevIsland")
+      self.bodyPanel.makeFirstResponder(nil)
+      print("Process search input passed")
+    }
     DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
 
       self.m.tab = 2
@@ -764,6 +784,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     self.outsideClick(NSPoint(x: self.top.frame.minX - 10, y: self.top.frame.midY))
     precondition(
       !self.m.open && self.top.frame.height == self.barHeight && self.mouseMonitors.isEmpty)
+    precondition(self.m.processQuery.isEmpty)
     print("Outside click check passed")
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
       precondition(self.top.frame.height == self.barHeight && self.dashboard.isHidden)
@@ -774,6 +795,10 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
   }
 }
 if CommandLine.arguments.contains("--check-shortcuts") {
+  var item = Entry(id: "test", name: "Safari", icon: nil)
+  item.add(ProcessSample(id: 423, name: "Web Content", cpu: 5, ram: 123))
+  precondition(item.matches("sAF") && item.matches("content") && item.matches("423"))
+  precondition(item.matches("") && !item.matches("42") && !item.matches("other"))
   precondition(Language.table.values.allSatisfy { $0.count == 11 })
   precondition(Language.detect(["xx", "tr-TR"]) == .turkish && Language.detect(["zz"]) == .english)
   for lang in Language.allCases.dropFirst() {

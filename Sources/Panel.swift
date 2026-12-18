@@ -215,11 +215,17 @@ struct Dashboard: View {
       }.monospacedDigit()
     }.padding(.top, 2)
   }
-  var apps: some View {
-    VStack(spacing: 10) {
+  var apps: some View { ProcessList(m: m) }
+}
+
+private struct ProcessList: View {
+  @ObservedObject var m: Monitor
+  var body: some View {
+    let query = m.processQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    let results = m.entries.filter { $0.matches(query) }
+    VStack(spacing: 6) {
       HStack {
-        Text(L("Uygulama / işlem", "App / process")).foregroundStyle(subdued)
-        Spacer()
+        ProcessSearch(text: $m.processQuery).frame(height: 24)
         Button("CPU" + (!m.sortRAM ? " ↓" : "")) { m.sortRAM = false }.foregroundStyle(
           m.sortRAM ? subdued : mint
         ).frame(width: 78, alignment: .trailing)
@@ -229,11 +235,16 @@ struct Dashboard: View {
       }.padding(.horizontal, 6).font(.caption)
       ScrollView {
         LazyVStack(spacing: 0) {
-          ForEach(m.entries.sorted { m.sortRAM ? $0.ram > $1.ram : $0.cpu > $1.cpu }) { e in
+          ForEach(results.sorted { m.sortRAM ? $0.ram > $1.ram : $0.cpu > $1.cpu }) { e in
             ProcessGroup(entry: e, sortRAM: m.sortRAM)
           }
         }
-      }.frame(height: 186).scrollIndicators(.hidden)
+      }.id(query).frame(height: 186).scrollIndicators(.hidden)
+      .overlay {
+        if results.isEmpty && !query.isEmpty {
+          Text(L("Sonuç bulunamadı", "No results")).foregroundStyle(subdued)
+        }
+      }
       HStack {
         Spacer()
         Button {
@@ -244,6 +255,29 @@ struct Dashboard: View {
             .foregroundStyle(mint)
         }
       }.font(.caption)
+    }
+  }
+}
+
+private struct ProcessSearch: NSViewRepresentable {
+  @Binding var text: String
+  func makeCoordinator() -> Coordinator { Coordinator($text) }
+  func makeNSView(context: Context) -> NSSearchField {
+    let field = NSSearchField()
+    field.delegate = context.coordinator
+    field.placeholderString = L("Uygulama veya PID ara", "Search apps or PID")
+    field.setAccessibilityLabel(field.placeholderString)
+    field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    return field
+  }
+  func updateNSView(_ field: NSSearchField, context: Context) {
+    if field.stringValue != text { field.stringValue = text }
+  }
+  final class Coordinator: NSObject, NSSearchFieldDelegate {
+    let text: Binding<String>
+    init(_ text: Binding<String>) { self.text = text }
+    func controlTextDidChange(_ notification: Notification) {
+      if let field = notification.object as? NSSearchField { text.wrappedValue = field.stringValue }
     }
   }
 }

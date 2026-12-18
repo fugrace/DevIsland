@@ -56,7 +56,8 @@ enum Language: Int, CaseIterable {
       High|高|अधिक|Alta|مرتفع|Élevée|বেশি|Alta|Tinggi|زیادہ|Высокая
       Normal|正常|सामान्य|Normal|عادي|Normale|স্বাভাবিক|Normal|Normal|معمول|Норма
       Critical|严重|गंभीर|Crítica|حرج|Critique|সংকটজনক|Crítica|Kritis|سنگین|Критично
-      App / process|应用 / 进程|ऐप / प्रक्रिया|App / proceso|تطبيق / عملية|App / processus|অ্যাপ / প্রক্রিয়া|App / processo|App / proses|ایپ / عمل|Приложение / процесс
+      Search apps or PID|搜索应用或 PID|ऐप या PID खोजें|Buscar app o PID|بحث بالتطبيق أو PID|Chercher app ou PID|অ্যাপ বা PID খুঁজুন|Buscar app ou PID|Cari app atau PID|ایپ یا PID تلاش کریں|Приложение или PID
+      No results|无结果|कोई परिणाम नहीं|Sin resultados|لا نتائج|Aucun résultat|ফলাফল নেই|Sem resultados|Tidak ada hasil|کوئی نتیجہ نہیں|Нет результатов
       Activity Monitor|活动监视器|गतिविधि मॉनिटर|Monitor de Actividad|مراقب النشاط|Moniteur d’activité|অ্যাক্টিভিটি মনিটর|Monitor de Atividade|Monitor Aktivitas|سرگرمی مانیٹر|Мониторинг системы
       Settings|设置|सेटिंग्स|Ajustes|الإعدادات|Réglages|সেটিংস|Ajustes|Pengaturan|ترتیبات|Настройки
       Close|关闭|बंद करें|Cerrar|إغلاق|Fermer|বন্ধ করুন|Fechar|Tutup|بند کریں|Закрыть

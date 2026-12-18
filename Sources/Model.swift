@@ -27,6 +27,11 @@ struct Entry: Identifiable {
   var cpu: Double = 0
   var ram: Double = 0
   var processes = [ProcessSample]()
+  func matches(_ query: String) -> Bool {
+    query.isEmpty || name.localizedStandardContains(query) || processes.contains {
+      $0.name.localizedStandardContains(query) || String($0.id) == query
+    }
+  }
   mutating func add(_ sample: ProcessSample) {
     processes.append(sample)
     cpu += sample.cpu
@@ -88,6 +93,7 @@ class Monitor: ObservableObject {
   @Published var disk = 0.0
 
   @Published var message = ""
+  @Published var processQuery = ""
   @Published var entries = [Entry]()
   @Published var cpuHistory = [Double]()
   @Published var ramHistory = [Double]()
