@@ -57,7 +57,7 @@ enum Language: Int, CaseIterable {
       Normal|正常|सामान्य|Normal|عادي|Normale|স্বাভাবিক|Normal|Normal|معمول|Норма
       Critical|严重|गंभीर|Crítica|حرج|Critique|সংকটজনক|Crítica|Kritis|سنگین|Критично
       App / process|应用 / 进程|ऐप / प्रक्रिया|App / proceso|تطبيق / عملية|App / processus|অ্যাপ / প্রক্রিয়া|App / processo|App / proses|ایپ / عمل|Приложение / процесс
-      Activity Monitor ↗|活动监视器 ↗|गतिविधि मॉनिटर ↗|Monitor de Actividad ↗|مراقب النشاط ↗|Moniteur d’activité ↗|অ্যাক্টিভিটি মনিটর ↗|Monitor de Atividade ↗|Monitor Aktivitas ↗|سرگرمی مانیٹر ↗|Мониторинг системы ↗
+      Activity Monitor|活动监视器|गतिविधि मॉनिटर|Monitor de Actividad|مراقب النشاط|Moniteur d’activité|অ্যাক্টিভিটি মনিটর|Monitor de Atividade|Monitor Aktivitas|سرگرمی مانیٹر|Мониторинг системы
       Settings|设置|सेटिंग्स|Ajustes|الإعدادات|Réglages|সেটিংস|Ajustes|Pengaturan|ترتیبات|Настройки
       Close|关闭|बंद करें|Cerrar|إغلاق|Fermer|বন্ধ করুন|Fechar|Tutup|بند کریں|Закрыть
       Language|语言|भाषा|Idioma|اللغة|Langue|ভাষা|Idioma|Bahasa|زبان|Язык
@@ -71,8 +71,6 @@ enum Language: Int, CaseIterable {
       Media|媒体|मीडिया|Multimedia|الوسائط|Médias|মিডিয়া|Mídia|Media|میڈیا|Медиа
       Connect|连接|जोड़ें|Conectar|اتصال|Connecter|সংযোগ করুন|Conectar|Hubungkan|منسلک کریں|Подключить
       Disconnect|断开连接|डिस्कनेक्ट करें|Desconectar|قطع الاتصال|Déconnecter|বিচ্ছিন্ন করুন|Desconectar|Putuskan|منقطع کریں|Отключить
-      Open|打开|खोलें|Abrir|فتح|Ouvrir|খুলুন|Abrir|Buka|کھولیں|Открыть
-      Open in browser|在浏览器中打开|ब्राउज़र में खोलें|Abrir en el navegador|فتح في المتصفح|Ouvrir dans le navigateur|ব্রাউজারে খুলুন|Abrir no navegador|Buka di peramban|براؤزر میں کھولیں|Открыть в браузере
       Previous|上一首|पिछला|Anterior|السابق|Précédent|আগেরটি|Anterior|Sebelumnya|پچھلا|Предыдущий
       Next|下一首|अगला|Siguiente|التالي|Suivant|পরেরটি|Próximo|Berikutnya|اگلا|Следующий
       Playback controls require the desktop app.|播放控制需要桌面应用。|नियंत्रण के लिए डेस्कटॉप ऐप चाहिए।|Los controles requieren la app de escritorio.|يتطلب التحكم بالتشغيل تطبيق سطح المكتب.|Les commandes nécessitent l’app de bureau.|নিয়ন্ত্রণের জন্য ডেস্কটপ অ্যাপ প্রয়োজন।|Os controles exigem o app de desktop.|Kontrol memerlukan aplikasi desktop.|کنٹرول کے لیے ڈیسک ٹاپ ایپ درکار ہے۔|Для управления нужно настольное приложение.

@@ -10,7 +10,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>DevIsland</string>
 <key>CFBundleName</key><string>DevIsland</string>
 <key>CFBundleIdentifier</key><string>dev.devisland.mac</string>
-<key>CFBundleVersion</key><string>14</string>
+<key>CFBundleVersion</key><string>15</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleLocalizations</key><array><string>tr</string><string>en</string><string>zh</string><string>hi</string><string>es</string><string>ar</string><string>fr</string><string>bn</string><string>pt</string><string>id</string><string>ur</string><string>ru</string></array>

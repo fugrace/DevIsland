@@ -225,7 +225,7 @@ struct UtilityPreview: View {
             lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12)
           ).contentShape(Rectangle())
         }.buttonStyle(WidgetButton()).dropDestination(
-          for: URL.self, action: { urls, _ in m.addFiles(urls) })
+          for: URL.self, action: { urls, _ in m.addFiles(urls) }, isTargeted: { _ in })
       }
     }.lineLimit(1).minimumScaleFactor(0.7)
   }

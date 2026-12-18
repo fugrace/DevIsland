@@ -182,7 +182,7 @@ struct MediaPane: View {
   func open(_ source: Player) {
     launchError = false
     guard let url = source.url else {
-      NSWorkspace.shared.open(source.web)
+      launchError = !NSWorkspace.shared.open(source.web)
       return
     }
     NSWorkspace.shared.openApplication(at: url, configuration: .init()) { _, err in
@@ -196,54 +196,65 @@ struct MediaPane: View {
     if let icon = source.icon {
       Image(nsImage: icon).resizable().scaledToFit().frame(width: size, height: size)
     } else {
-      Image(systemName: "music.note").font(.title2).foregroundStyle(source.accent).frame(
+      Image(systemName: "waveform").font(.title).foregroundStyle(source.accent).frame(
         width: size, height: size
       ).background(source.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
     }
+  }
+  private func service<Icon: View>(
+    _ title: String, status: String, tint: Color, @ViewBuilder icon: () -> Icon
+  ) -> some View {
+    VStack(spacing: 12) {
+      icon().frame(height: 58)
+      Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+      Text(status).font(.system(size: 10, weight: .medium)).foregroundStyle(subdued)
+        .padding(.horizontal, 9).frame(height: 19).background(subdued.opacity(0.12), in: Capsule())
+    }.padding(.horizontal, 7).frame(maxWidth: .infinity).frame(height: 180)
+      .background(
+        LinearGradient(
+          colors: [tint.opacity(light ? 0.09 : 0.14), tile], startPoint: .top, endPoint: .bottom),
+        in: RoundedRectangle(cornerRadius: 18)
+      )
+      .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(tint.opacity(0.12), lineWidth: 0.8))
+      .contentShape(Rectangle())
   }
   var body: some View {
     Group {
       if let player = session.player {
         controls(player)
       } else {
-        VStack(spacing: 8) {
-          ForEach(Player.allCases, id: \.self) { source in
-            let installed = source.url != nil
-            let running = activePlayers.contains(source)
-            Button {
-              if running {
-                launchError = false
-                session.connect(source)
-              } else {
-                open(source)
-              }
-            } label: {
-              HStack(spacing: 10) {
-                logo(source, 34)
-                Text(source.rawValue).font(.headline)
-                Spacer()
-                Text(
-                  running
-                    ? L("Bağlan", "Connect")
-                    : installed ? L("Aç", "Open") : L("Tarayıcıda aç", "Open in browser")
-                ).font(.system(size: 12, weight: .semibold))
-                  .foregroundStyle(source.accent)
-                Image(systemName: running ? "link" : "arrow.up.right").foregroundStyle(
-                  source.accent)
-              }.padding(.horizontal, 12).frame(height: 54).background(
-                tile, in: RoundedRectangle(cornerRadius: 14)
-              ).contentShape(Rectangle())
+        VStack(spacing: 14) {
+          HStack(spacing: 10) {
+            ForEach(Player.allCases, id: \.self) { source in
+              let installed = source.url != nil
+              let running = activePlayers.contains(source)
+              let status = running ? L("Bağlan", "Connect") : installed ? "macOS" : "Web"
+              Button {
+                if running {
+                  launchError = false
+                  session.connect(source)
+                } else {
+                  open(source)
+                }
+              } label: {
+                service(source.rawValue, status: status, tint: source.accent) {
+                  logo(source, 58)
+                }
+              }.accessibilityLabel(source.rawValue + ", " + status)
             }
-          }
-          Link(destination: URL(string: "https://music.youtube.com/")!) {
-            HStack {
-              Image(systemName: "play.circle.fill").foregroundStyle(.red)
-              Text("YouTube Music")
-              Spacer()
-              Text(L("Tarayıcıda aç", "Open in browser"))
-              Image(systemName: "arrow.up.right")
-            }.font(.caption).padding(.horizontal, 14).frame(height: 30)
-          }
+            Button {
+              launchError = !NSWorkspace.shared.open(URL(string: "https://music.youtube.com/")!)
+            } label: {
+              service("YouTube Music", status: "Web", tint: .red) {
+                ZStack {
+                  Circle().fill(Color.red.gradient)
+                  Circle().stroke(Color.white, lineWidth: 1.6).padding(10)
+                  Image(systemName: "play.fill").font(.system(size: 16)).foregroundStyle(.white)
+                    .offset(x: 1)
+                }.frame(width: 48, height: 48)
+              }
+            }.accessibilityLabel("YouTube Music, Web")
+          }.buttonStyle(WidgetButton())
           if session.failed != nil {
             Text(
               L(

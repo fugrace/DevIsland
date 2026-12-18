@@ -236,10 +236,13 @@ struct Dashboard: View {
       }.frame(height: 186).scrollIndicators(.hidden)
       HStack {
         Spacer()
-        Button(L("Etkinlik Monitörü ↗", "Activity Monitor ↗")) {
+        Button {
           NSWorkspace.shared.open(
             URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
-        }.foregroundStyle(mint)
+        } label: {
+          Label(L("Etkinlik Monitörü", "Activity Monitor"), systemImage: "waveform.path.ecg")
+            .foregroundStyle(mint)
+        }
       }.font(.caption)
     }
   }
