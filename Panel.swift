@@ -86,45 +86,13 @@ struct Wing: View {
       })
   }
 }
-struct Graph: View {
-  let title: String, value: String, icon: String, color: Color, points: [Double]
-  var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Label(title, systemImage: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(
-        color)
-      Text(value).lineLimit(1).minimumScaleFactor(0.65).font(
-        .system(size: 23, weight: .semibold, design: .rounded)
-      ).monospacedDigit()
-      Canvas { ctx, size in
-        var line = Path()
-        for (i, p) in points.enumerated() {
-          let x = size.width * CGFloat(i) / CGFloat(max(points.count - 1, 1))
-          let pt = CGPoint(x: x, y: max(1, size.height * (1 - p / 100) - 1))
-          if i == 0 { line.move(to: pt) } else { line.addLine(to: pt) }
-        }
-        ctx.stroke(line, with: .color(color), lineWidth: 1.8)
-        line.addLine(to: CGPoint(x: size.width, y: size.height))
-        line.addLine(to: CGPoint(x: 0, y: size.height))
-        line.closeSubpath()
-        ctx.fill(
-          line,
-          with: .linearGradient(
-            Gradient(colors: [color.opacity(0.45), color.opacity(0.02)]), startPoint: .zero,
-            endPoint: CGPoint(x: 0, y: size.height)))
-      }.frame(height: 44)
-    }.padding(13).frame(maxWidth: .infinity, alignment: .leading).background(
-      LinearGradient(
-        colors: [color.opacity(light ? 0.09 : 0.14), tile], startPoint: .topLeading,
-        endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 15))
-  }
-}
 struct Dashboard: View {
   @ObservedObject var m: Monitor
   var labels: [String] {
     [
       L("Sistem", "System"), L("Uygulamalar", "Processes"), L("Hızlı Erişim", "Shortcuts"),
       L("Araçlar", "Tools"),
-    ]
+    ] + (Module.media.enabled ? [Module.media.title] : [])
   }
   var body: some View {
     Group {
@@ -135,17 +103,20 @@ struct Dashboard: View {
       } else {
         VStack(spacing: 14) {
           HStack(spacing: 3) {
-            ForEach(0..<4, id: \.self) { i in
+            ForEach(labels.indices, id: \.self) { i in
               Button {
                 if m.tab == 3 && (i == 3 || m.shelfOpen) { m.section = nil }
                 m.tab = i
                 if i == 1 { m.sampleApps(ProcessInfo.processInfo.systemUptime) }
               } label: {
-                Text(labels[i]).lineLimit(1).minimumScaleFactor(0.7).font(
-                  .system(size: 12, weight: .semibold)
-                ).foregroundStyle(
-                  m.tab == i ? ink : subdued
-                )
+                HStack(spacing: 2) {
+                  if i == 4 { PlayerIcons(size: 16) }
+                  Text(labels[i]).lineLimit(1).minimumScaleFactor(0.7).font(
+                    .system(size: 12, weight: .semibold)
+                  ).foregroundStyle(
+                    m.tab == i ? ink : subdued
+                  )
+                }
                 .frame(maxWidth: .infinity).frame(height: 27).background(
                   m.tab == i ? selected : .clear, in: Capsule()
                 ).contentShape(Capsule())
@@ -157,6 +128,8 @@ struct Dashboard: View {
               system
             } else if m.tab == 1 {
               apps
+            } else if m.tab == 4 {
+              MediaPane(session: m.media)
             } else if m.tab == 3 {
               Tools(m: m)
             } else {

@@ -1,29 +1,85 @@
+<div align="center">
+
 # DevIsland
 
-A compact macOS monitor that expands from the top of the display.
+**A customizable macOS dashboard that opens from the notch.**
 
-## Getting started
+[![Build DevIsland](https://github.com/fugrace/DevIsland/actions/workflows/build.yml/badge.svg)](https://github.com/fugrace/DevIsland/actions/workflows/build.yml)
+&nbsp; macOS 14+ · Apple Silicon · SwiftUI & AppKit · 12 languages
 
-On Apple Silicon with macOS 14 or newer and Xcode Command Line Tools installed, run `./build.sh` and open `build/DevIsland.app`. Copy the app to Applications before enabling launch at login. Local builds use an ad hoc signature and are not notarized.
+[Build from source](#build-from-source) · [Customize your panel](#customize-your-panel) · [Gallery](#gallery) · [Privacy](#privacy-and-permissions)
 
-Click the bar to expand it. Right-click it or use the gear to open settings. In **Top bar**, select a slot and choose CPU, memory, GPU, download, upload, free space, swap or Off. Selecting a metric already in the other slot swaps the two. Choose %, MB or GB for memory. Auto refresh updates once a second when expanded and every three seconds when collapsed. Reset only affects the top bar. GPU availability depends on the device.
+</div>
 
-Drag files toward the notch to open the file shelf. Dropping adds references until quit. Removing an item leaves the original file alone. Enable or disable the shelf and focus timer in Modules. Shortcuts start empty.
+![DevIsland in dark mode with live CPU and memory charts, suggested app shortcuts and focus controls](docs/images/system.png)
+
+Keep two readings beside the camera while you work. Click the bar to see what’s using your Mac’s resources, open a favorite app, or start a focus session. On a display without a notch, DevIsland opens from the top edge.
+
+## Build from source
+
+You’ll need an Apple Silicon Mac running macOS 14 or later and the Xcode Command Line Tools. The app builds with Swift and Apple frameworks, with no external packages to install.
+
+```sh
+git clone https://github.com/fugrace/DevIsland.git
+cd DevIsland
+./build.sh
+open build/DevIsland.app
+```
+
+Look at the top of the display for the CPU and memory indicators. DevIsland runs without a Dock icon. Right-click the bar to open settings or quit. Copy the app to Applications before enabling launch at login.
+
+Local builds use an ad hoc signature and are not notarized.
+
+## Customize your panel
+
+1. **Pick your readings.** Open **Settings → Top bar** to choose CPU, memory, GPU, download, upload, free space or swap for each slot. Memory supports %, MB and GB. GPU readings depend on the hardware.
+2. **Arrange your cards.** In the wide System view, click the sliders icon or choose **Settings → Edit home**. Move the System card with the arrows and choose two companion cards from Shortcuts, Tools, Network and Media. Choose a line or bar chart. Changes are saved automatically.
+3. **Make it yours.** Choose Black, Glass or White. Switch on **Compact panel** for a single column. Disable individual tools in **Settings → Modules**.
+
+![Home editor with card ordering controls, chart styles and companion card choices](docs/images/editor.png)
+
+## Gallery
+
+The screenshots show the native interface with sample readings and example apps. Click any image for a closer look.
+
+| Light theme · Bar charts | Processes · CPU and memory |
+| --- | --- |
+| [![Shortcuts on the left and bar charts in the center](docs/images/bars.png)](docs/images/bars.png) | [![Processes sorted by memory use](docs/images/processes.png)](docs/images/processes.png) |
+| **Media · Desktop and web players** | **Focus · Timer and Pomodoro** |
+| [![Media connections and suggested Apple apps](docs/images/media.png)](docs/images/media.png) | [![Focus timer with duration presets](docs/images/focus.png)](docs/images/focus.png) |
+
+### Everyday controls
+
+| Feature | How to use it |
+| --- | --- |
+| Processes | Click CPU or RAM to sort. Expand a grouped row to inspect individual processes. One fully used core counts as 100% in this view. |
+| Shortcuts | Click a suggested Apple app to add it, or use **Add app** to pick your own. No favorites are preselected. |
+| File shelf | Drag files toward the notch, then drop them on the shelf. Drag them out to another app. Removing a reference leaves the original file alone. |
+| Focus | Start a timer from the dashboard or open **Tools → Focus** for duration presets and Pomodoro sessions. |
+| Media | Open **Media** in the navigation bar, launch Spotify or Apple Music, then choose **Connect**. Use previous, play/pause and next from the media pane. The app icons come from installed desktop players. |
+| Web players | YouTube Music and links for missing desktop players open in your browser. Browser playback controls are unavailable. |
 
 ## Language
 
-On first launch, DevIsland follows the macOS preferred language list. It selects the first supported language and falls back to English if none match. Choose **Settings → Language → System** to resume automatic selection after a manual override.
+DevIsland follows the macOS preferred language list on first launch. It selects the first supported language and falls back to English. Choose **Settings → Language → System** to resume automatic selection after a manual override.
 
-Supported languages include Arabic, Bengali, Chinese (Simplified), English, French, Hindi, Indonesian, Portuguese, Russian, Spanish, Turkish and Urdu.
+Arabic · Bengali · Chinese (Simplified) · English · French · Hindi · Indonesian · Portuguese · Russian · Spanish · Turkish · Urdu
 
-## Media
+## Privacy and permissions
 
-Open **Tools → Media** to select Spotify or Apple Music. Open the desktop player, then choose **Connect** and allow macOS Automation if prompted. DevIsland can show the track title and artist and send previous, play/pause and next commands. Playback access is opt-in. Track polling stops while the panel is closed. Disconnect with the eject button or disable Media in Settings.
+Settings and shortcut identifiers or paths stay on your Mac. The shelf holds references until you quit. Process statistics are sampled on the Processes tab. DevIsland has no analytics service.
 
-If a desktop player is missing, its link opens the web player. YouTube Music is available as a browser link. Browser links do not provide playback controls. DevIsland does not request music account passwords or store listening history.
+- **Accessibility** is optional. It lets automatic positioning measure menu frames.
+- **Automation** is requested when you connect a desktop player. Track polling stops when the panel closes. Use the eject button to disconnect. DevIsland does not store listening history.
+- **Notifications** are optional and used for timer alerts.
 
-## Privacy and checks
+## Development
 
-Preferences and shortcut identifiers or paths stay local. Process statistics are sampled on the Processes tab. Optional Accessibility access lets automatic positioning measure menu frames. Timer notifications are opt-in. No analytics or remote service is required.
+Run the first command for layout, language, media and shortcut checks. The panel test requires a graphical macOS session.
 
-Run `build/DevIsland.app/Contents/MacOS/DevIsland --check-shortcuts` for shortcut and language checks. Run with `--test` in a graphical session for panel and shelf checks.
+```sh
+build/DevIsland.app/Contents/MacOS/DevIsland --check-shortcuts
+build/DevIsland.app/Contents/MacOS/DevIsland --test
+```
+
+[Report an issue](https://github.com/fugrace/DevIsland/issues/new) with your macOS version, display setup, panel mode and steps to reproduce. Please remove private information from screenshots. See the [release checklist](ROADMAP.md) for planned work.

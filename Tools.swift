@@ -53,7 +53,7 @@ struct Tools: View {
 
         }
       } else {
-        let available = Module.allCases.filter { $0.enabled }
+        let available = Module.allCases.filter { $0.enabled && $0 != .media }
         if available.isEmpty {
           Spacer()
           Text(L("Araçlar kapalı. Ayarlardan etkinleştirebilirsin.", "Enable tools in Settings."))
@@ -65,6 +65,7 @@ struct Tools: View {
                 m.section = mod
               } label: {
                 VStack(spacing: 12) {
+
                   Image(systemName: mod.symbol).font(.system(size: 26, weight: .medium))
                     .foregroundStyle(mod.color).frame(width: 58, height: 58).background(
                       mod.color.opacity(0.13), in: Circle())
@@ -73,8 +74,7 @@ struct Tools: View {
                     mod == .focus
                       ? (m.deadline != nil
                         ? m.timeLabel : L("Zamanlayıcı ve Pomodoro", "Timer & Pomodoro"))
-                      : mod == .media
-                        ? "Spotify · Apple Music" : L("Dosyaları buraya sürükle", "Drag files here")
+                      : L("Dosyaları buraya sürükle", "Drag files here")
                   ).font(.caption).foregroundStyle(subdued).multilineTextAlignment(.center)
                     .lineLimit(2).frame(height: 32)
                 }.padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 188).background(

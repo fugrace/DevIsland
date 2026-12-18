@@ -44,6 +44,12 @@ func graphics() -> Double? {
   return stats?["Device Utilization %"] as? Double
 }
 class Monitor: ObservableObject {
+  @Published var editingHome = false
+  @Published var layout = HomeLayout(
+    saved: UserDefaults.standard.array(forKey: "homeCards") as? [String])
+  {
+    didSet { UserDefaults.standard.set(layout.cards.map { $0.rawValue }, forKey: "homeCards") }
+  }
   @Published var wide = false
   var panelWidth: CGFloat { wide ? 844 : 452 }
   @Published var editingBar = false

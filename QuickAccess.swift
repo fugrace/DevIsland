@@ -121,6 +121,11 @@ struct QuickAccess: View {
   var body: some View {
     if preview { favorites } else { fullList }
   }
+  private static let suggestions = Array(
+    [
+      "com.apple.Safari", "com.apple.mail", "com.apple.Notes", "com.apple.Maps", "com.apple.Music",
+      "com.apple.Photos", "com.apple.Preview", "com.apple.calculator",
+    ].map(Shortcut.init).filter { $0.url != nil }.prefix(6))
   private var favorites: some View {
     VStack(spacing: 14) {
       HStack {
@@ -140,28 +145,34 @@ struct QuickAccess: View {
         }.help(L("Uygulama ekle", "Add app"))
       }
       if library.items.isEmpty {
-        Button(action: choose) {
-          VStack(spacing: 16) {
-            ZStack {
-              ForEach(0..<3, id: \.self) { i in
-                let color = [lilac, mint, sky][i]
-                RoundedRectangle(cornerRadius: 13).fill(color.gradient).frame(width: 47, height: 47)
-                  .overlay(
-                    Image(systemName: ["bolt.fill", "star.fill", "square.grid.2x2.fill"][i]).font(
-                      .title2
-                    ).foregroundStyle(.white)
-                  )
-                  .shadow(color: .black.opacity(0.16), radius: 4, y: 3)
-                  .rotationEffect(.degrees([Double(-17), 17, 0][i]))
-                  .offset(x: [CGFloat(-26), 26, 0][i], y: i == 2 ? -7 : 4)
+        LazyVGrid(
+          columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 6
+        ) {
+          ForEach(Self.suggestions) { app in
+            Button {
+              if let url = app.url {
+                library.add([url])
+                m.notify(L("Eklenen", "Added") + " · " + app.name)
               }
-            }.frame(height: 70)
-            Label(L("Uygulama ekle", "Add app"), systemImage: "plus").font(
-              .system(size: 12, weight: .semibold)
-            ).padding(.horizontal, 13).frame(height: 30).background(mint, in: Capsule())
-              .foregroundStyle(light ? Color.white : Color.black)
-          }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+            } label: {
+              Image(nsImage: app.image).resizable().scaledToFit().frame(width: 44, height: 44)
+                .overlay(alignment: .bottomTrailing) {
+                  Image(systemName: "plus.circle.fill").symbolRenderingMode(.palette)
+                    .foregroundStyle(light ? Color.white : Color.black, mint).font(
+                      .system(size: 13)
+                    ).background(base, in: Circle())
+                }
+            }.buttonStyle(WidgetButton()).help(L("Ekle", "Add") + " " + app.name)
+              .accessibilityLabel(L("Ekle", "Add") + " " + app.name)
+          }
+        }
+        Button(action: choose) {
+          Label(L("Uygulama ekle", "Add app"), systemImage: "plus").font(
+            .system(size: 12, weight: .semibold)
+          ).padding(.horizontal, 13).frame(height: 30).background(mint, in: Capsule())
+            .foregroundStyle(light ? Color.white : Color.black)
         }.buttonStyle(WidgetButton())
+        Spacer(minLength: 0)
       } else {
         LazyVGrid(
           columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 9

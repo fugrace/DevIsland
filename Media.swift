@@ -138,37 +138,39 @@ final class MediaSession: ObservableObject {
   }
 }
 
-struct MediaBadge: View {
-  @ObservedObject var m: Monitor
-  @ObservedObject var session: MediaSession
+struct PlayerIcons: View {
+  let size: CGFloat
+  var active: Player? = nil
+  @State private var installed: [Player: NSImage] = [:]
+  private func reload() {
+    installed = Dictionary(
+      uniqueKeysWithValues: Player.allCases.compactMap { player in player.icon.map { (player, $0) }
+      })
+  }
   var body: some View {
-    HStack(spacing: 6) {
-      Button {
-        m.editingBar = false
-        m.tab = 3
-        m.section = .media
-      } label: {
-        HStack(spacing: 6) {
-          Image(systemName: session.track.playing ? "waveform" : "music.note").foregroundStyle(
-            session.player?.accent ?? lilac)
-          Text(
-            session.track.name.isEmpty
-              ? session.player?.rawValue ?? Module.media.title : session.track.name
-          )
-          .lineLimit(1).font(.system(size: 12, weight: .semibold))
-        }.padding(.horizontal, 10).frame(height: 28).background(tile, in: Capsule()).contentShape(
-          Capsule())
-      }.help(Module.media.title)
-      if session.player != nil {
-        Button {
-          session.refresh(.toggle)
-        } label: {
-          Image(systemName: session.track.playing ? "pause.fill" : "play.fill").frame(
-            width: 26, height: 26)
-        }.help(session.track.playing ? L("Duraklat", "Pause") : L("Başlat", "Start")).disabled(
-          session.busy)
+    let players = Player.allCases.filter { installed[$0] != nil && (active == nil || active == $0) }
+    let side = players.count > 1 ? size * 0.8 : size
+    HStack(spacing: size * 0.02) {
+      if players.isEmpty {
+        Image(systemName: "music.note").font(.system(size: size * 0.48)).foregroundStyle(lilac)
+          .frame(width: size, height: size).background(lilac.opacity(0.13), in: Circle())
+      } else {
+        ForEach(players, id: \.self) { player in
+          if let icon = installed[player] {
+            Image(nsImage: icon).resizable().scaledToFit().frame(width: side, height: side).help(
+              player.rawValue)
+          }
+        }
       }
-    }
+    }.frame(height: size).onAppear { reload() }
+      .onReceive(
+        NSWorkspace.shared.notificationCenter.publisher(
+          for: NSWorkspace.didLaunchApplicationNotification)
+      ) { _ in reload() }
+      .onReceive(
+        NSWorkspace.shared.notificationCenter.publisher(
+          for: NSWorkspace.didTerminateApplicationNotification)
+      ) { _ in reload() }
   }
 }
 

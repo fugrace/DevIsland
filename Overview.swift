@@ -17,7 +17,7 @@ struct WidgetButton: ButtonStyle {
 extension Dashboard {
   var navigation: some View {
     HStack(spacing: 4) {
-      ForEach(0..<4, id: \.self) { i in
+      ForEach(labels.indices, id: \.self) { i in
         let active = m.tab == i && !m.editingBar
         Button {
           m.editingBar = false
@@ -26,16 +26,20 @@ extension Dashboard {
           if i == 1 { m.sampleApps(ProcessInfo.processInfo.systemUptime) }
         } label: {
           HStack(spacing: 6) {
-            Image(
-              systemName: [
-                "waveform.path.ecg", "list.bullet.rectangle", "square.grid.2x2.fill",
-                "wrench.and.screwdriver.fill",
-              ][i]
-            )
-            .foregroundStyle(active ? mint : subdued)
+            if i == 4 {
+              PlayerIcons(size: 20)
+            } else {
+              Image(
+                systemName: [
+                  "waveform.path.ecg", "list.bullet.rectangle", "square.grid.2x2.fill",
+                  "wrench.and.screwdriver.fill",
+                ][i]
+              )
+              .foregroundStyle(active ? mint : subdued)
+            }
             Text(labels[i])
           }.font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
-            .foregroundStyle(active ? ink : subdued).padding(.horizontal, 12).frame(height: 30)
+            .foregroundStyle(active ? ink : subdued).padding(.horizontal, 8).frame(height: 30)
             .background(active ? tile : .clear, in: Capsule()).contentShape(Capsule())
         }.buttonStyle(WidgetButton()).accessibilityAddTraits(active ? .isSelected : [])
       }
@@ -43,9 +47,18 @@ extension Dashboard {
     .padding(.horizontal, 174)
     .frame(maxWidth: .infinity, alignment: .center)
     .overlay(alignment: .leading) {
-      if Module.media.enabled {
-        MediaBadge(m: m, session: m.media).frame(width: 164, alignment: .leading)
-      }
+      HStack(spacing: 6) {
+        if m.tab == 0 && !m.editingBar {
+          Button {
+            m.editingHome = true
+          } label: {
+            Image(systemName: "slider.horizontal.3").frame(width: 28, height: 28).background(
+              tile, in: Circle())
+          }.buttonStyle(WidgetButton()).help(L("Ana ekranı düzenle", "Edit home"))
+            .accessibilityLabel(L("Ana ekranı düzenle", "Edit home"))
+        }
+
+      }.frame(width: 164, alignment: .leading)
     }
     .overlay(alignment: .trailing) {
       TimelineView(.everyMinute) { context in
@@ -76,41 +89,51 @@ extension Dashboard {
   }
   var overview: some View {
     VStack(spacing: 13) {
-      navigation
-      HStack(spacing: 18) {
-        Group {
-          if m.editingBar {
-            BarSettings(m: m)
-          } else if m.tab == 0 {
-            system
-          } else if m.tab == 1 {
-            apps
-          } else if m.tab == 2 {
-            QuickAccess(m: m, library: m.library)
-          } else {
-            Tools(m: m)
-          }
-        }.frame(width: 414, height: 242, alignment: .top)
-          .id("main-\(m.tab)-\(m.editingBar)-\(m.section?.rawValue ?? -1)").transition(.opacity)
-        Divider()
-        Group {
-          if m.tab == 2 || m.tab == 3 || m.editingBar {
-            miniSystem
-          } else {
-            QuickAccess(m: m, library: m.library, preview: true)
-          }
-        }.frame(width: 160, height: 230)
-        Divider()
-        Group {
-          if m.tab == 3 && !m.editingBar {
-            QuickAccess(m: m, library: m.library, preview: true)
-          } else if Module.focus.enabled || Module.shelf.enabled {
-            UtilityPreview(m: m)
-          } else {
-            NetworkPreview(m: m)
-          }
-        }.frame(maxWidth: .infinity).frame(height: 230)
-      }.frame(height: 242)
+      if m.editingHome {
+        HomeEditor(m: m)
+      } else {
+        navigation
+        if m.tab == 0 && !m.editingBar {
+          homeCards
+        } else {
+          HStack(spacing: 18) {
+            Group {
+              if m.editingBar {
+                BarSettings(m: m)
+              } else if m.tab == 0 {
+                system
+              } else if m.tab == 1 {
+                apps
+              } else if m.tab == 4 {
+                MediaPane(session: m.media)
+              } else if m.tab == 2 {
+                QuickAccess(m: m, library: m.library)
+              } else {
+                Tools(m: m)
+              }
+            }.frame(width: 414, height: 242, alignment: .top)
+              .id("main-\(m.tab)-\(m.editingBar)-\(m.section?.rawValue ?? -1)").transition(.opacity)
+            Divider()
+            Group {
+              if m.tab == 2 || m.tab == 3 || m.editingBar {
+                miniSystem
+              } else {
+                QuickAccess(m: m, library: m.library, preview: true)
+              }
+            }.frame(width: 160, height: 230)
+            Divider()
+            Group {
+              if m.tab == 3 && !m.editingBar {
+                QuickAccess(m: m, library: m.library, preview: true)
+              } else if Module.focus.enabled || Module.shelf.enabled {
+                UtilityPreview(m: m)
+              } else {
+                NetworkPreview(m: m)
+              }
+            }.frame(maxWidth: .infinity).frame(height: 230)
+          }.frame(height: 242)
+        }
+      }
     }
   }
 }

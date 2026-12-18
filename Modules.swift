@@ -13,13 +13,22 @@ enum Module: Int, CaseIterable, Identifiable {
   var enabled: Bool { !UserDefaults.standard.bool(forKey: "off.\(id)") }
 }
 extension Monitor {
+  func openMedia() {
+    guard Module.media.enabled else { return }
+    editingBar = false
+    section = nil
+    tab = 4
+  }
   func switchModule(_ mod: Module) {
     let was = mod.enabled
     UserDefaults.standard.set(was, forKey: "off.\(mod.id)")
     if was {
       if section == mod { section = nil }
       if mod == .focus { resetClock() }
-      if mod == .media { media.disconnect() }
+      if mod == .media {
+        media.disconnect()
+        if tab == 4 { tab = 0 }
+      }
 
     }
     objectWillChange.send()

@@ -77,6 +77,11 @@ enum Language: Int, CaseIterable {
       Next|下一首|अगला|Siguiente|التالي|Suivant|পরেরটি|Próximo|Berikutnya|اگلا|Следующий
       Playback controls require the desktop app.|播放控制需要桌面应用。|नियंत्रण के लिए डेस्कटॉप ऐप चाहिए।|Los controles requieren la app de escritorio.|يتطلب التحكم بالتشغيل تطبيق سطح المكتب.|Les commandes nécessitent l’app de bureau.|নিয়ন্ত্রণের জন্য ডেস্কটপ অ্যাপ প্রয়োজন।|Os controles exigem o app de desktop.|Kontrol memerlukan aplikasi desktop.|کنٹرول کے لیے ڈیسک ٹاپ ایپ درکار ہے۔|Для управления нужно настольное приложение.
       Check Automation permission and try again.|请检查自动化权限后重试。|ऑटोमेशन अनुमति जाँचकर फिर कोशिश करें।|Revisa el permiso de automatización y vuelve a intentar.|تحقق من إذن الأتمتة وحاول مجددًا.|Vérifiez l’autorisation d’automatisation et réessayez.|অটোমেশনের অনুমতি দেখে আবার চেষ্টা করুন।|Verifique a permissão de automação e tente novamente.|Periksa izin otomatisasi dan coba lagi.|آٹومیشن کی اجازت چیک کر کے دوبارہ کوشش کریں۔|Проверьте разрешение на автоматизацию и повторите попытку.
+      Edit home|编辑主页|होम संपादित करें|Editar inicio|تعديل الرئيسية|Modifier l’accueil|হোম সম্পাদনা|Editar início|Edit beranda|ہوم میں ترمیم|Настроить главную
+      Network|网络|नेटवर्क|Red|الشبكة|Réseau|নেটওয়ার্ক|Rede|Jaringan|نیٹ ورک|Сеть
+      Line|折线|रेखा|Línea|خط|Courbe|রেখা|Linha|Garis|لکیر|Линия
+      Bars|柱状|स्तंभ|Barras|أعمدة|Barres|স্তম্ভ|Barras|Batang|ستون|Столбцы
+      Use the arrows to reorder cards. Changes are saved automatically.|用箭头调整卡片顺序。更改会自动保存。|तीरों से कार्ड का क्रम बदलें। बदलाव अपने आप सहेजे जाते हैं।|Usa las flechas para ordenar. Los cambios se guardan automáticamente.|رتّب البطاقات بالأسهم. تُحفظ التغييرات تلقائيًا.|Utilisez les flèches pour réorganiser les cartes. Enregistrement automatique.|তীর দিয়ে কার্ড সাজান। পরিবর্তন স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়।|Use as setas para ordenar os cartões. As mudanças são salvas automaticamente.|Gunakan panah untuk mengatur kartu. Perubahan disimpan otomatis.|تیروں سے کارڈ ترتیب دیں۔ تبدیلیاں خود محفوظ ہوتی ہیں۔|Меняйте порядок стрелками. Изменения сохраняются автоматически.
       Theme|主题|थीम|Tema|المظهر|Thème|থিম|Tema|Tema|تھیم|Тема
       Black|黑色|काला|Negro|أسود|Noir|কালো|Preto|Hitam|سیاہ|Чёрная
       Glass|玻璃|काँच|Cristal|زجاجي|Verre|কাচ|Vidro|Kaca|شیشہ|Стекло

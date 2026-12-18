@@ -210,8 +210,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     if CommandLine.arguments.contains("--test") { test() }
     if CommandLine.arguments.contains("--bar") { editBar() }
     if CommandLine.arguments.contains("--media") && Module.media.enabled {
-      m.tab = 3
-      m.section = .media
+      m.openMedia()
     }
     if CommandLine.arguments.contains("--tools") { m.tab = 3 }
     if CommandLine.arguments.contains("--processes") { m.tab = 1 }
@@ -230,6 +229,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     let r = screen.auxiliaryTopRightArea?.minX ?? screen.frame.midX
     let h = max(24, screen.safeAreaInsets.top)
 
+    m.editingHome = false
     m.wide = !prefs.bool(forKey: "compactPanel") && screen.frame.width >= 880
     leftEdge = l
     rightEdge = r
@@ -440,7 +440,8 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       if let sensor = self.sensor, !CommandLine.arguments.contains("--test") {
         sensor.trackClose(sensor.convert(self.top.convertPoint(fromScreen: p), from: nil))
       }
-      if self.m.editingBar || self.m.shelfOpen || self.m.picking || self.menuOpen || self.m.pinned
+      if self.m.editingHome || self.m.editingBar || self.m.shelfOpen || self.m.picking
+        || self.menuOpen || self.m.pinned
         || self.bodyPanel.frame.insetBy(dx: -5, dy: -5).contains(p)
         || self.top.frame.insetBy(dx: -5, dy: -5).contains(p)
       {
@@ -465,6 +466,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       animate(0)
     }
     if m.shelfOpen { m.section = nil }
+    m.editingHome = false
     m.editingBar = false
     m.overClose = false
     m.pinned = false
@@ -476,7 +478,14 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
   }
   @objc func editBar() {
     show()
+    m.editingHome = false
     m.editingBar = true
+  }
+  @objc func editHome() {
+    m.editingBar = false
+    m.tab = 0
+    m.editingHome = true
+    show()
   }
   func menu() {
     let menu = NSMenu()
@@ -485,6 +494,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       i.target = self
       i.state = checked ? .on : .off
     }
+    if m.wide { item(L("Ana ekranı düzenle", "Edit home") + "…", #selector(editHome)) }
     item(L("Üst çubuk", "Top bar") + "…", #selector(editBar))
     menu.addItem(.separator())
     let languages = NSMenu()
@@ -643,10 +653,16 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
             precondition(!self.m.overClose)
           }
           if i < Module.allCases.count {
-            self.m.section = Module(rawValue: i)
+            if Module(rawValue: i) == .media {
+              self.m.openMedia()
+            } else {
+              self.m.section = Module(rawValue: i)
+            }
             testPage(i + 1)
             return
           }
+          self.m.tab = 3
+          self.m.section = nil
           self.m.startPause()
           self.m.tick(Date().addingTimeInterval(1600))
           precondition(self.m.remaining == 0 && self.m.clock == nil)
@@ -779,6 +795,17 @@ if CommandLine.arguments.contains("--check-shortcuts") {
   }
   precondition(Track.stamp(125) == "2:05")
   print("System language and media checks passed")
+  var layout = HomeLayout()
+  precondition(layout.cards == [.system, .shortcuts, .tools])
+  layout.move(0, 2)
+  precondition(layout.cards[2] == .system)
+  layout.assign(.network, to: 0)
+  precondition(layout.cards[0] == .network)
+  layout.assign(.network, to: 1)
+  precondition(layout.cards[1] == .network && Set(layout.cards).count == 3)
+  precondition(HomeLayout(saved: layout.cards.map { $0.rawValue }).cards == layout.cards)
+  precondition(HomeLayout(saved: ["system", "system", "network"]).cards == HomeLayout().cards)
+  print("Home layout checks passed")
   let list = Shortcuts(defaults)
   precondition(list.items.isEmpty)
   let urls = [

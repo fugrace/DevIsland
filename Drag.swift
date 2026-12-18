@@ -24,7 +24,8 @@ extension Delegate {
       && p.x <= max(rightEdge, top.frame.maxX) + 20
   }
   func previewShelf() {
-    guard Module.shelf.enabled, !m.shelfOpen, !m.editingBar, !menuOpen, !m.picking, prior == nil
+    guard Module.shelf.enabled, !m.shelfOpen, !m.editingHome, !m.editingBar, !menuOpen, !m.picking,
+      prior == nil
     else { return }
     hover?.invalidate()
     prior = (m.open, m.tab, m.section)
