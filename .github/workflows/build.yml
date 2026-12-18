@@ -1,0 +1,14 @@
+name: Build DevIsland
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./build.sh
+      - run: codesign --verify --strict build/DevIsland.app
+      - run: build/DevIsland.app/Contents/MacOS/DevIsland --check-shortcuts
