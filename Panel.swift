@@ -254,7 +254,6 @@ struct Dashboard: View {
         }
       }.frame(height: 186).scrollIndicators(.hidden)
       HStack {
-        Text(L("1 çekirdek = %100", "1 core = 100%")).foregroundStyle(subdued)
         Spacer()
         Button(L("Etkinlik Monitörü ↗", "Activity Monitor ↗")) {
           NSWorkspace.shared.open(
