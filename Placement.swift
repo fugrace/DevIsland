@@ -59,3 +59,53 @@ final class NotchFillet: NSView {
     path.fill()
   }
 }
+
+// Keep the two curved joins transparent to clicks on adjacent menu items.
+final class PanelShoulder {
+  let panel = window()
+  private let material = NSVisualEffectView()
+  private let mask = CAShapeLayer()
+  private let tint = CALayer()
+  private let left: Bool
+  init(left: Bool) {
+    self.left = left
+    panel.ignoresMouseEvents = true
+    material.wantsLayer = true
+    material.material = .hudWindow
+    material.blendingMode = .behindWindow
+    material.state = .active
+    material.appearance = NSAppearance(named: .darkAqua)
+    panel.contentView = material
+    material.layer?.mask = mask
+    material.layer?.addSublayer(tint)
+    applyTheme()
+  }
+  func applyTheme() {
+    tint.backgroundColor =
+      (light ? NSColor.white : NSColor.black.withAlphaComponent(glass ? 0.47 : 1)).cgColor
+  }
+  func place(edge: CGFloat, y: CGFloat, radius: CGFloat) {
+    let r = floor(radius)
+    guard r >= 1 else {
+      panel.orderOut(nil)
+      return
+    }
+    let frame = NSRect(x: left ? edge - r : edge, y: y, width: r, height: r)
+    if panel.frame != frame || !panel.isVisible {
+      panel.setFrame(frame, display: false)
+      let path = CGMutablePath()
+      func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: left ? x : r - x, y: material.isFlipped ? r - y : y)
+      }
+      path.move(to: point(0, 0))
+      path.addCurve(
+        to: point(r, r), control1: point(0.552285 * r, 0), control2: point(r, 0.447715 * r))
+      path.addLine(to: point(r, 0))
+      path.closeSubpath()
+      mask.frame = material.bounds
+      mask.path = path
+      tint.frame = material.bounds
+      if !panel.isVisible { panel.orderFrontRegardless() }
+    }
+  }
+}

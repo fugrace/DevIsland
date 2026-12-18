@@ -63,6 +63,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
   let surface = NSView(), bodyPanel = window(), bodyView = NSView(), bodyBlur = NSVisualEffectView()
   let blur = NSVisualEffectView()
   let notchFill = NSView()
+  let leftShoulder = PanelShoulder(left: true), rightShoulder = PanelShoulder(left: false)
   let joinPanel = window(), fillet = NotchFillet()
   lazy var dashboard = Content(rootView: Dashboard(m: m))
   var sensor: Sensor?
@@ -293,10 +294,19 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
         ? floor((leftEdge + rightEdge - panelWidth) / 2)
           + (centered ? 0 : (top.frame.midX - (leftEdge + rightEdge) / 2) * (1 - fraction))
           .rounded() : (right ? top.frame.maxX - panelWidth : top.frame.minX)
+      let outerRadius = 12 + (m.wide ? 21 : 12) * fraction
+      let leftGap = top.frame.minX - panelX
+      let rightGap = panelX + panelWidth - top.frame.maxX
+      let roundTop = m.wide && min(leftGap, rightGap) >= outerRadius + 18
       bodyView.layer?.maskedCorners =
-        m.wide && panelWidth > 660
+        roundTop
         ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
         : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+      let curve = min(18, barHeight * 0.68) * fraction
+      leftShoulder.place(
+        edge: top.frame.minX, y: edge, radius: centered || !right ? min(curve, leftGap) : 0)
+      rightShoulder.place(
+        edge: top.frame.maxX, y: edge, radius: centered || right ? min(curve, rightGap) : 0)
       bodyPanel.setFrame(
         NSRect(x: panelX, y: top.frame.minY - extra, width: panelWidth, height: extra),
         display: false)
@@ -313,7 +323,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
         joinPanel.orderOut(nil)
       }
       bodyBlur.frame = bodyView.bounds
-      bodyView.layer?.cornerRadius = 12 + 12 * fraction
+      bodyView.layer?.cornerRadius = outerRadius
       dashboard.frame = NSRect(
         x: (panelWidth - m.panelWidth) / 2, y: extra - 310 + 12 * (1 - fraction),
         width: m.panelWidth, height: 310)
@@ -321,6 +331,8 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       if !bodyPanel.isVisible { bodyPanel.orderFrontRegardless() }
     } else {
       joinPanel.orderOut(nil)
+      leftShoulder.panel.orderOut(nil)
+      rightShoulder.panel.orderOut(nil)
       bodyPanel.orderOut(nil)
     }
     CATransaction.commit()
@@ -531,6 +543,8 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     menuOpen = false
   }
   func applyTheme() {
+    leftShoulder.applyTheme()
+    rightShoulder.applyTheme()
     bodyBlur.isHidden = !glass
     bodyView.layer?.backgroundColor =
       (glass ? NSColor.clear : light ? NSColor.white : NSColor.black).cgColor
@@ -707,6 +721,13 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
             }
           }
           precondition(!self.joinPanel.isVisible)
+          if self.m.wide {
+            let l = self.leftShoulder.panel
+            let r = self.rightShoulder.panel
+            precondition(l.isVisible && r.isVisible && l.ignoresMouseEvents && r.ignoresMouseEvents)
+            precondition(l.frame.maxX == self.top.frame.minX && r.frame.minX == self.top.frame.maxX)
+            precondition(l.frame.minY == self.bodyPanel.frame.maxY && r.frame.minY == l.frame.minY)
+          }
           print("Center and collision rules passed")
           self.finishTest()
         }
@@ -724,6 +745,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     print("Outside click check passed")
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
       precondition(self.top.frame.height == self.barHeight && self.dashboard.isHidden)
+      precondition(!self.leftShoulder.panel.isVisible && !self.rightShoulder.panel.isVisible)
       print("Collapsed")
       self.quit()
     }
