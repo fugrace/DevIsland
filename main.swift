@@ -225,6 +225,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     let r = screen.auxiliaryTopRightArea?.minX ?? screen.frame.midX
     let h = max(24, screen.safeAreaInsets.top)
 
+    m.wide = !prefs.bool(forKey: "compactPanel") && screen.frame.width >= 880
     leftEdge = l
     rightEdge = r
     let view = Sensor(
@@ -284,9 +285,18 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     sensor?.frame = controls
     dashboard.isHidden = extra == 0
     if extra > 0 {
-      // Anchor both windows to the same outer edge, including intermediate frames.
-      let panelWidth = centered ? width : (width + (452 - width) * fraction).rounded()
-      let panelX = right ? top.frame.maxX - panelWidth : top.frame.minX
+      // Expand below the menu bar without widening the controls over menu items.
+      let panelWidth =
+        centered && !m.wide ? width : (width + (m.panelWidth - width) * fraction).rounded()
+      let panelX =
+        m.wide
+        ? floor((leftEdge + rightEdge - panelWidth) / 2)
+          + (centered ? 0 : (top.frame.midX - (leftEdge + rightEdge) / 2) * (1 - fraction))
+          .rounded() : (right ? top.frame.maxX - panelWidth : top.frame.minX)
+      bodyView.layer?.maskedCorners =
+        m.wide && panelWidth > 660
+        ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
       bodyPanel.setFrame(
         NSRect(x: panelX, y: top.frame.minY - extra, width: panelWidth, height: extra),
         display: false)
@@ -305,7 +315,8 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       bodyBlur.frame = bodyView.bounds
       bodyView.layer?.cornerRadius = 12 + 12 * fraction
       dashboard.frame = NSRect(
-        x: (panelWidth - 452) / 2, y: extra - 310 + 12 * (1 - fraction), width: 452, height: 310)
+        x: (panelWidth - m.panelWidth) / 2, y: extra - 310 + 12 * (1 - fraction),
+        width: m.panelWidth, height: 310)
       dashboard.alphaValue = max(0, min(1, (fraction - 0.18) / 0.82))
       if !bodyPanel.isVisible { bodyPanel.orderFrontRegardless() }
     } else {
@@ -485,6 +496,9 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
         L("Sol menüyü ölçmek için izin ver…", "Allow left menu measurement…"),
         #selector(enableMenuReading))
     }
+    item(
+      L("Kompakt panel", "Compact panel"), #selector(togglePanel),
+      prefs.bool(forKey: "compactPanel"))
     let themes = NSMenu()
     for theme in IslandTheme.allCases {
       let i = themes.addItem(
@@ -540,6 +554,10 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
       m.switchModule(mod)
       configureFileDrag()
     }
+  }
+  @objc func togglePanel() {
+    prefs.set(!prefs.bool(forKey: "compactPanel"), forKey: "compactPanel")
+    layout()
   }
   @objc func toggleHover() { prefs.set(!prefs.bool(forKey: "hover"), forKey: "hover") }
 
@@ -644,7 +662,11 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
               let upper = self.top.frame
               let lower = self.bodyPanel.frame
               precondition(upper.minY == lower.maxY)
-              precondition(onRight ? upper.maxX == lower.maxX : upper.minX == lower.minX)
+              if self.m.wide {
+                precondition(lower.minX <= upper.minX + 1 && lower.maxX >= upper.maxX - 1)
+              } else {
+                precondition(onRight ? upper.maxX == lower.maxX : upper.minX == lower.minX)
+              }
             }
           }
           print("14 edge alignment checks passed")
@@ -679,7 +701,10 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
           for phase in [0.0, 0.3, 0.7, 1.0] {
             self.resize(CGFloat(phase))
             precondition(abs(self.top.frame.midX - (self.leftEdge + self.rightEdge) / 2) <= 0.5)
-            if phase > 0 { precondition(self.top.frame.width == self.bodyPanel.frame.width) }
+            if phase > 0 {
+              precondition(abs(self.top.frame.midX - self.bodyPanel.frame.midX) <= 1)
+              if phase == 1 { precondition(self.bodyPanel.frame.width == self.m.panelWidth) }
+            }
           }
           precondition(!self.joinPanel.isVisible)
           print("Center and collision rules passed")

@@ -44,6 +44,8 @@ func graphics() -> Double? {
   return stats?["Device Utilization %"] as? Double
 }
 class Monitor: ObservableObject {
+  @Published var wide = false
+  var panelWidth: CGFloat { wide ? 844 : 452 }
   @Published var editingBar = false
   var reschedule: () -> Void = {}
   @Published var section: Module?

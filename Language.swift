@@ -65,6 +65,7 @@ enum Language: Int, CaseIterable {
       Right|右|दाएँ|Derecha|يمين|Droite|ডান|Direita|Kanan|دائیں|Справа
       Center|居中|बीच में|Centro|وسط|Centre|মাঝে|Centro|Tengah|درمیان|По центру
       Allow left menu measurement…|允许测量左侧菜单…|बायाँ मेनू मापने दें…|Permitir medir el menú izquierdo…|السماح بقياس القائمة اليسرى…|Autoriser la mesure du menu gauche…|বাম মেনু মাপার অনুমতি দিন…|Permitir medir o menu esquerdo…|Izinkan pengukuran menu kiri…|بائیں مینو کی پیمائش کی اجازت دیں…|Разрешить измерение левого меню…
+      Compact panel|紧凑面板|कॉम्पैक्ट पैनल|Panel compacto|لوحة مصغرة|Panneau compact|ছোট প্যানেল|Painel compacto|Panel ringkas|مختصر پینل|Компактная панель
       Theme|主题|थीम|Tema|المظهر|Thème|থিম|Tema|Tema|تھیم|Тема
       Black|黑色|काला|Negro|أسود|Noir|কালো|Preto|Hitam|سیاہ|Чёрная
       Glass|玻璃|काँच|Cristal|زجاجي|Verre|কাচ|Vidro|Kaca|شیشہ|Стекло

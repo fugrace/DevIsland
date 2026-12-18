@@ -92,7 +92,9 @@ struct Graph: View {
     VStack(alignment: .leading, spacing: 4) {
       Label(title, systemImage: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(
         color)
-      Text(value).font(.system(size: 23, weight: .semibold, design: .rounded)).monospacedDigit()
+      Text(value).lineLimit(1).minimumScaleFactor(0.65).font(
+        .system(size: 23, weight: .semibold, design: .rounded)
+      ).monospacedDigit()
       Canvas { ctx, size in
         var line = Path()
         for (i, p) in points.enumerated() {
@@ -111,7 +113,9 @@ struct Graph: View {
             endPoint: CGPoint(x: 0, y: size.height)))
       }.frame(height: 44)
     }.padding(13).frame(maxWidth: .infinity, alignment: .leading).background(
-      tile, in: RoundedRectangle(cornerRadius: 15))
+      LinearGradient(
+        colors: [color.opacity(light ? 0.09 : 0.14), tile], startPoint: .topLeading,
+        endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 15))
   }
 }
 struct Dashboard: View {
@@ -124,7 +128,9 @@ struct Dashboard: View {
   }
   var body: some View {
     Group {
-      if m.editingBar {
+      if m.wide {
+        overview
+      } else if m.editingBar {
         BarSettings(m: m)
       } else {
         VStack(spacing: 14) {
@@ -162,31 +168,33 @@ struct Dashboard: View {
             .opacity.combined(with: .offset(y: 5)))
         }
       }
-    }.padding(.horizontal, 19).padding(.top, 6).padding(.bottom, 15).frame(width: 452, height: 310)
-      .foregroundStyle(ink).font(.system(size: 13, weight: .medium)).buttonStyle(.plain)
-      .animation(
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.16),
-        value: m.tab
-      )
-      .animation(
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.16),
-        value: m.section
-      )
-      .background(base)
-      .overlay(alignment: .bottom) {
-        if !m.banner.isEmpty {
-          Label(m.banner, systemImage: "timer").padding(7).background(
-            light ? Color.white : Color.black, in: Capsule()
-          )
-          .foregroundStyle(mint)
-          .allowsHitTesting(false)
-        }
+    }.padding(.horizontal, 19).padding(.top, 6).padding(.bottom, 15).frame(
+      width: m.panelWidth, height: 310
+    )
+    .foregroundStyle(ink).font(.system(size: 13, weight: .medium)).buttonStyle(.plain)
+    .animation(
+      NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.16),
+      value: m.tab
+    )
+    .animation(
+      NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.16),
+      value: m.section
+    )
+    .background(base)
+    .overlay(alignment: .bottom) {
+      if !m.banner.isEmpty {
+        Label(m.banner, systemImage: "timer").padding(7).background(
+          light ? Color.white : Color.black, in: Capsule()
+        )
+        .foregroundStyle(mint)
+        .allowsHitTesting(false)
       }
+    }
 
-      .id(Language.resolved.rawValue).environment(
-        \.layoutDirection, Language.rtl ? .rightToLeft : .leftToRight
-      )
-      .environment(\.colorScheme, light ? .light : .dark)
+    .id(Language.resolved.rawValue).environment(
+      \.layoutDirection, Language.rtl ? .rightToLeft : .leftToRight
+    )
+    .environment(\.colorScheme, light ? .light : .dark)
   }
   func pair(_ key: String, _ val: String, _ tint: Color = ink) -> some View {
     HStack {

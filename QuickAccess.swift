@@ -70,6 +70,7 @@ final class Shortcuts: ObservableObject {
 struct QuickAccess: View {
   @ObservedObject var m: Monitor
   @ObservedObject var library: Shortcuts
+  var preview = false
   @State private var editing = false
   @State private var hovered: String?
   @State private var running = Set<String>()
@@ -118,6 +119,69 @@ struct QuickAccess: View {
     }
   }
   var body: some View {
+    if preview { favorites } else { fullList }
+  }
+  private var favorites: some View {
+    VStack(spacing: 14) {
+      HStack {
+        Button {
+          m.tab = 2
+        } label: {
+          HStack(spacing: 5) {
+            Text(L("Hızlı Erişim", "Shortcuts")).font(.headline)
+            Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(subdued)
+          }
+        }
+        Spacer()
+        Button(action: choose) {
+          Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).frame(
+            width: 24, height: 24
+          ).background(tile, in: Circle())
+        }.help(L("Uygulama ekle", "Add app"))
+      }
+      if library.items.isEmpty {
+        Button(action: choose) {
+          VStack(spacing: 16) {
+            ZStack {
+              ForEach(0..<3, id: \.self) { i in
+                let color = [lilac, mint, sky][i]
+                RoundedRectangle(cornerRadius: 13).fill(color.gradient).frame(width: 47, height: 47)
+                  .overlay(
+                    Image(systemName: ["bolt.fill", "star.fill", "square.grid.2x2.fill"][i]).font(
+                      .title2
+                    ).foregroundStyle(.white)
+                  )
+                  .shadow(color: .black.opacity(0.16), radius: 4, y: 3)
+                  .rotationEffect(.degrees([Double(-17), 17, 0][i]))
+                  .offset(x: [CGFloat(-26), 26, 0][i], y: i == 2 ? -7 : 4)
+              }
+            }.frame(height: 70)
+            Label(L("Uygulama ekle", "Add app"), systemImage: "plus").font(
+              .system(size: 12, weight: .semibold)
+            ).padding(.horizontal, 13).frame(height: 30).background(mint, in: Capsule())
+              .foregroundStyle(light ? Color.white : Color.black)
+          }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }.buttonStyle(WidgetButton())
+      } else {
+        LazyVGrid(
+          columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 9
+        ) {
+          ForEach(library.items.prefix(9)) { item in
+            Button {
+              launch(item)
+            } label: {
+              Image(nsImage: item.image).resizable().scaledToFit().frame(width: 44, height: 44)
+                .padding(2).background(tile, in: RoundedRectangle(cornerRadius: 12))
+            }.buttonStyle(WidgetButton()).help(item.name).accessibilityLabel(item.name)
+          }
+        }
+        Spacer(minLength: 0)
+      }
+      if !m.message.isEmpty { Text(m.message).font(.caption).foregroundStyle(subdued).lineLimit(1) }
+    }
+  }
+  private var fullList: some View {
+
     VStack(spacing: 10) {
       if !library.items.isEmpty {
         HStack(spacing: 14) {
