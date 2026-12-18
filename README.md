@@ -13,7 +13,7 @@
 
 </div>
 
-![DevIsland in dark mode with live CPU and memory charts, suggested app shortcuts and focus controls](docs/images/system.png)
+![DevIsland in dark mode with live CPU and memory charts, Apple app shortcuts and focus controls](docs/images/system.png)
 
 Keep two readings beside the camera while you work. Click the bar to see what’s using your Mac’s resources, open a favorite app, or start a focus session. On a display without a notch, DevIsland opens from the top edge.
 
@@ -42,13 +42,13 @@ Local builds use an ad hoc signature and are not notarized.
 
 ## Gallery
 
-The screenshots show the native interface with sample readings and example apps. Click any image for a closer look.
+These previews use the native macOS interface with sample data and a simulated desktop background. Select an image to see it at full size.
 
-| Light theme · Bar charts | Processes · CPU and memory |
+| Processes · Search by name or PID | Media · Now playing |
 | --- | --- |
-| [![Shortcuts on the left and bar charts in the center](docs/images/bars.png)](docs/images/bars.png) | [![Processes sorted by memory use](docs/images/processes.png)](docs/images/processes.png) |
-| **Media · Desktop and web players** | **Focus · Timer and Pomodoro** |
-| [![Media connections and suggested Apple apps](docs/images/media.png)](docs/images/media.png) | [![Focus timer with duration presets](docs/images/focus.png)](docs/images/focus.png) |
+| [![Process search and grouped CPU and memory readings](docs/images/processes.png)](docs/images/processes.png) | [![Playback controls with sample album artwork, artist and track details](docs/images/media.png)](docs/images/media.png) |
+| **Home · Bar charts and network speeds** | **Focus · Pomodoro timer** |
+| [![Light theme with shortcuts, bar charts and network speeds](docs/images/bars.png)](docs/images/bars.png) | [![Pomodoro session with a progress bar and timer controls](docs/images/focus.png)](docs/images/focus.png) |
 
 ### Everyday controls
 
