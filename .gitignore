@@ -13,3 +13,6 @@ xcuserdata/
 *.zip
 *.app/
 *.dmg
+
+# Local translations of project notes
+*.tr.md

@@ -1,6 +1,6 @@
 # DevIsland
 
-A compact macOS monitor that expands from the top of the display. [Türkçe](README.tr.md)
+A compact macOS monitor that expands from the top of the display.
 
 ## Getting started
 
@@ -8,7 +8,13 @@ On Apple Silicon with macOS 14 or newer and Xcode Command Line Tools installed, 
 
 Click the bar to expand it. Right-click it or use the gear to open settings. In **Top bar**, select a slot and choose CPU, memory, GPU, download, upload, free space, swap or Off. Selecting a metric already in the other slot swaps the two. Choose %, MB or GB for memory. Auto refresh updates once a second when expanded and every three seconds when collapsed. Reset only affects the top bar. GPU availability depends on the device.
 
-Drag files toward the notch to open the file shelf. Dropping adds references until quit. Removing an item leaves the original file alone. Enable or disable the shelf and focus timer in Modules. Shortcuts start empty. The language follows system preferences by default, with English as fallback.
+Drag files toward the notch to open the file shelf. Dropping adds references until quit. Removing an item leaves the original file alone. Enable or disable the shelf and focus timer in Modules. Shortcuts start empty.
+
+## Language
+
+On first launch, DevIsland follows the macOS preferred language list. It selects the first supported language and falls back to English if none match. Choose **Settings → Language → System** to resume automatic selection after a manual override.
+
+Supported languages include Arabic, Bengali, Chinese (Simplified), English, French, Hindi, Indonesian, Portuguese, Russian, Spanish, Turkish and Urdu.
 
 ## Privacy and checks
 
