@@ -6,6 +6,7 @@
 **A customizable macOS dashboard that opens from the notch.**
 
 [![Build DevIsland](https://github.com/fugrace/DevIsland/actions/workflows/build.yml/badge.svg)](https://github.com/fugrace/DevIsland/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-55efc4)](LICENSE)
 &nbsp; macOS 14+ · Apple Silicon · SwiftUI & AppKit · 12 languages
 
 [Build from source](#build-from-source) · [Customize your panel](#customize-your-panel) · [Gallery](#gallery) · [Privacy](#privacy-and-permissions)
@@ -84,3 +85,7 @@ build/DevIsland.app/Contents/MacOS/DevIsland --test
 ```
 
 [Report an issue](https://github.com/fugrace/DevIsland/issues/new) with your macOS version, display setup, panel mode and steps to reproduce. Please remove private information from screenshots. See the [release checklist](docs/ROADMAP.md) for planned work.
+
+## License
+
+DevIsland is available under the [MIT License](LICENSE). Third-party logos and trademarks belong to their respective owners and are excluded from this license.
