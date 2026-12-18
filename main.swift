@@ -209,6 +209,7 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
     if CommandLine.arguments.contains("--test") { test() }
     if CommandLine.arguments.contains("--bar") { editBar() }
     if CommandLine.arguments.contains("--tools") { m.tab = 3 }
+    if CommandLine.arguments.contains("--processes") { m.tab = 1 }
     if CommandLine.arguments.contains("--quick") { m.tab = 2 }
     if CommandLine.arguments.contains("--show") {
       m.pinned = true
@@ -572,6 +573,18 @@ class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegat
 
       self.m.tab = 1
       self.m.sampleApps(ProcessInfo.processInfo.systemUptime)
+      precondition(!self.m.entries.isEmpty)
+      for entry in self.m.entries {
+        precondition(entry.processes.reduce(0) { $0 + $1.ram } == entry.ram)
+        precondition(entry.processes.reduce(0) { $0 + $1.cpu } == entry.cpu)
+      }
+      precondition(
+        UsageLevel.cpu(79) == .normal && UsageLevel.cpu(80) == .high
+          && UsageLevel.cpu(95) == .critical)
+      precondition(
+        UsageLevel.memory(capacity * 0.2) == .high && UsageLevel.memory(capacity * 0.4) == .critical
+      )
+      print("Process totals and thresholds passed")
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
 

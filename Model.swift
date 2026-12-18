@@ -14,13 +14,24 @@ func rate(_ v: Double) -> String {
     ? fmt(v / 1_048_576) + L(" MB/sn", " MB/s") : "\(Int(v/1024))" + L(" KB/sn", " KB/s")
 }
 
+struct ProcessSample: Identifiable {
+  let id: Int32
+  let name: String
+  let cpu: Double
+  let ram: Double
+}
 struct Entry: Identifiable {
   let id: String
   let name: String
   let icon: NSImage?
   var cpu: Double = 0
   var ram: Double = 0
-  var count: Int = 0
+  var processes = [ProcessSample]()
+  mutating func add(_ sample: ProcessSample) {
+    processes.append(sample)
+    cpu += sample.cpu
+    ram += sample.ram
+  }
 }
 func graphics() -> Double? {
   let device = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"))
@@ -131,18 +142,20 @@ class Monitor: ObservableObject {
       let root = path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" }
       let app = root.flatMap { roots[$0] }
       let key = app?.bundleURL?.path ?? path
-      var row =
-        groups[key]
-        ?? Entry(
+      if groups[key] == nil {
+        groups[key] = Entry(
           id: key, name: app?.localizedName ?? (path as NSString).lastPathComponent, icon: app?.icon
         )
-      fresh[pid] = item
-      if let old = tasks[pid], old.start == item.start, item.time >= old.time, elapsed > 0 {
-        row.cpu += Double(item.time - old.time) / 1e7 / elapsed
       }
-      row.ram += Double(item.memory)
-      row.count += 1
-      groups[key] = row
+      fresh[pid] = item
+      var cpuUsage = 0.0
+      if let old = tasks[pid], old.start == item.start, item.time >= old.time, elapsed > 0 {
+        cpuUsage = Double(item.time - old.time) / 1e7 / elapsed
+      }
+      groups[key]?.add(
+        ProcessSample(
+          id: pid, name: (path as NSString).lastPathComponent, cpu: cpuUsage,
+          ram: Double(item.memory)))
     }
     entries = Array(groups.values)
     tasks = fresh

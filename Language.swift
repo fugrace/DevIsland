@@ -109,6 +109,9 @@ enum Language: Int, CaseIterable {
       Move later|后移|बाद में ले जाएँ|Mover después|تأخير|Reculer|পরে নিন|Mover para depois|Mundurkan|بعد میں لے جائیں|Переместить позже
       Remove shortcut|移除快捷方式|शॉर्टकट हटाएँ|Quitar atajo|إزالة الاختصار|Retirer le raccourci|শর্টকাট সরান|Remover atalho|Hapus pintasan|شارٹ کٹ ہٹائیں|Убрать ярлык
       Edit|编辑|संपादित करें|Editar|تعديل|Modifier|সম্পাদনা|Editar|Edit|ترمیم|Изменить
+      Expanded|已展开|विस्तृत|Expandido|موسّع|Développé|প্রসারিত|Expandido|Diperluas|پھیلا ہوا|Развёрнуто
+      Collapsed|已折叠|संक्षिप्त|Contraído|مطوي|Réduit|সংকুচিত|Recolhido|Diciutkan|سمٹا ہوا|Свёрнуто
+      processes|个进程|प्रक्रियाएँ|procesos|عمليات|processus|প্রক্রিয়া|processos|proses|عملیات|проц.
       Done|完成|हो गया|Listo|تم|Terminé|সম্পন্ন|Concluído|Selesai|مکمل|Готово
       """.split(separator: "\n").map { row -> (String, [String]) in
         let values = row.split(separator: "|").map(String.init)

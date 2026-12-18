@@ -14,6 +14,14 @@ enum Indicator: Int, CaseIterable {
       "arrow.left.arrow.right", "",
     ][rawValue]
   }
+  func level(_ m: Monitor) -> UsageLevel {
+    switch self {
+    case .cpu: return .cpu(m.cpu)
+    case .gpu: return .cpu(m.gpu ?? 0)
+    case .ram: return .pressure(m.pressure)
+    default: return .normal
+    }
+  }
   func value(_ m: Monitor) -> String {
     switch self {
     case .cpu: return percent(String(Int(m.cpu.rounded())))
@@ -41,15 +49,17 @@ struct Readout: View {
   var body: some View {
     let metric = Indicator.slot(index)
     let value = metric.value(m)
+    let level = metric.level(m)
     HStack(spacing: 3) {
       if metric != .off {
         if index == 1 { Text(value) }
-        Image(systemName: metric.symbol).foregroundStyle(index == 0 ? mint : lilac)
+        Image(systemName: metric.symbol).foregroundStyle(level.color(index == 0 ? mint : lilac))
         if index == 0 { Text(value) }
       } else if Indicator.slot(1 - index) == .off && index == 1 {
         Image(systemName: "chevron.down").foregroundStyle(subdued)
       }
-    }.lineLimit(1).minimumScaleFactor(0.65).frame(width: 66).help(metric.name + " " + value)
+    }.foregroundStyle(level.color(ink)).lineLimit(1).minimumScaleFactor(0.65).frame(width: 66).help(
+      metric.name + " " + value)
   }
 }
 extension Monitor {

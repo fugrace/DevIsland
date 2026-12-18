@@ -200,15 +200,17 @@ struct Dashboard: View {
       HStack(spacing: 10) {
         Graph(
           title: L("İşlemci", "CPU"), value: percent(String(Int(m.cpu.rounded()))), icon: "cpu",
-          color: mint,
+          color: UsageLevel.cpu(m.cpu).color(mint),
           points: m.cpuHistory)
         Graph(
           title: L("Bellek", "Memory"), value: fmt(m.ram / gb) + " / \(Int(capacity/gb)) GB",
           icon: "memorychip",
-          color: lilac, points: m.ramHistory)
+          color: UsageLevel.pressure(m.pressure).color(lilac), points: m.ramHistory)
       }
       HStack(spacing: 28) {
-        pair("GPU", m.gpu.map { percent(String(Int($0))) } ?? "—")
+        pair(
+          "GPU", m.gpu.map { percent(String(Int($0))) } ?? "—",
+          UsageLevel.cpu(m.gpu ?? 0).color(ink))
         pair(L("Takas", "Swap"), bytes(m.swap))
       }
       HStack(spacing: 28) {
@@ -219,7 +221,7 @@ struct Dashboard: View {
             ? L("Normal", "Normal")
             : m.pressure == 2
               ? L("Yüksek", "High") : m.pressure == 4 ? L("Kritik", "Critical") : "—",
-          m.pressure == 1 ? mint : .orange)
+          UsageLevel.pressure(m.pressure).color(m.pressure == 1 ? mint : subdued))
       }
       Divider()
       HStack {
@@ -243,22 +245,11 @@ struct Dashboard: View {
         Button("RAM" + (m.sortRAM ? " ↓" : "")) { m.sortRAM = true }.foregroundStyle(
           m.sortRAM ? lilac : subdued
         ).frame(width: 86, alignment: .trailing)
-      }.font(.caption)
+      }.padding(.horizontal, 6).font(.caption)
       ScrollView {
         LazyVStack(spacing: 0) {
           ForEach(m.entries.sorted { m.sortRAM ? $0.ram > $1.ram : $0.cpu > $1.cpu }) { e in
-            HStack {
-              if let icon = e.icon {
-                Image(nsImage: icon).resizable().frame(width: 20, height: 20)
-              } else {
-                Image(systemName: "gearshape.2").frame(width: 20).foregroundStyle(subdued)
-              }
-              Text(e.name).lineLimit(1).truncationMode(.middle)
-              if e.count > 1 { Text("×\(e.count)").font(.caption).foregroundStyle(subdued) }
-              Spacer()
-              Text(percent(fmt(e.cpu))).frame(width: 78, alignment: .trailing).foregroundStyle(mint)
-              Text(bytes(e.ram)).frame(width: 86, alignment: .trailing).foregroundStyle(lilac)
-            }.monospacedDigit().frame(height: 31)
+            ProcessGroup(entry: e, sortRAM: m.sortRAM)
           }
         }
       }.frame(height: 186).scrollIndicators(.hidden)
