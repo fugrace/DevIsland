@@ -13,6 +13,9 @@ enum Player: String, CaseIterable {
     URL(string: self == .spotify ? "https://open.spotify.com/" : "https://music.apple.com/")!
   }
   var accent: Color { self == .spotify ? mint : (light ? .red : .pink) }
+  static let spotifyLogo = Bundle.main.url(
+    forResource: "Spotify_Primary_Logo_RGB_Green", withExtension: "png"
+  ).flatMap { NSImage(contentsOf: $0) }
   var icon: NSImage? { url.map { NSWorkspace.shared.icon(forFile: $0.path) } }
 }
 struct Track {
@@ -195,6 +198,9 @@ struct MediaPane: View {
   @ViewBuilder func logo(_ source: Player, _ size: CGFloat) -> some View {
     if let icon = source.icon {
       Image(nsImage: icon).resizable().scaledToFit().frame(width: size, height: size)
+    } else if source == .spotify, let logo = Player.spotifyLogo {
+      Image(nsImage: logo).resizable().interpolation(.high).scaledToFit().frame(
+        width: size * 0.86, height: size * 0.86)
     } else {
       Image(systemName: "waveform").font(.title).foregroundStyle(source.accent).frame(
         width: size, height: size

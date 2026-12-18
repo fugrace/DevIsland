@@ -56,7 +56,7 @@ The screenshots show the native interface with sample readings and example apps.
 | Shortcuts | Click a suggested Apple app to add it, or use **Add app** to pick your own. No favorites are preselected. |
 | File shelf | Drag files toward the notch, then drop them on the shelf. Drag them out to another app. Removing a reference leaves the original file alone. |
 | Focus | Start a timer from the dashboard or open **Tools → Focus** for duration presets and Pomodoro sessions. |
-| Media | Open **Media** in the navigation bar, launch Spotify or Apple Music, then choose **Connect**. Use previous, play/pause and next from the media pane. The app icons come from installed desktop players. |
+| Media | Open **Media** in the navigation bar, launch Spotify or Apple Music, then choose **Connect**. Use previous, play/pause and next from the media pane. DevIsland uses installed app icons when available. The Spotify web card uses the [official Spotify logo](https://newsroom.spotify.com/media-kit/logo-and-brand-assets/). |
 | Web players | YouTube Music and links for missing desktop players open in your browser. Browser playback controls are unavailable. |
 
 ## Language

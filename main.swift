@@ -794,6 +794,7 @@ if CommandLine.arguments.contains("--check-shortcuts") {
     precondition(Track.duration(source == .spotify ? 125000 : 125, for: source) == 125)
   }
   precondition(Track.stamp(125) == "2:05")
+  precondition(Player.spotifyLogo?.isValid == true, "Missing Spotify logo")
   print("System language and media checks passed")
   var layout = HomeLayout()
   precondition(layout.cards == [.system, .shortcuts, .tools])
