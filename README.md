@@ -33,7 +33,7 @@ Local builds use an ad hoc signature and are not notarized.
 ## Customize your panel
 
 1. **Pick your readings.** Open **Settings → Top bar** to choose CPU, memory, GPU, download, upload, free space or swap for each slot. Memory supports %, MB and GB. GPU readings depend on the hardware.
-2. **Arrange your cards.** In the wide System view, click the sliders icon or choose **Settings → Edit home**. Move the System card with the arrows and choose two companion cards from Shortcuts, Tools, Network and Media. Choose a line or bar chart. Changes are saved automatically.
+2. **Arrange your cards.** In the wide System view, click the sliders icon or choose **Settings → Edit home**. Select a preview to change its contents. Use the arrows to move cards. The System card supports line and bar charts. Choose two companion cards from Shortcuts, Tools, Network and Media. Changes are saved automatically.
 3. **Make it yours.** Choose Black, Glass or White. Switch on **Compact panel** for a single column. Disable individual tools in **Settings → Modules**.
 
 ![Home editor with card ordering controls, chart styles and companion card choices](docs/images/editor.png)
@@ -70,7 +70,7 @@ Arabic · Bengali · Chinese (Simplified) · English · French · Hindi · Indon
 Settings and shortcut identifiers or paths stay on your Mac. The shelf holds references until you quit. Process statistics are sampled on the Processes tab. DevIsland has no analytics service.
 
 - **Accessibility** is optional. It lets automatic positioning measure menu frames.
-- **Automation** is requested when you connect a desktop player. Track polling stops when the panel closes. Use the eject button to disconnect. DevIsland does not store listening history.
+- **Automation** is requested when you connect a desktop player. The player shows the track, artist, album and available cover art. Apple Music supplies artwork locally. Spotify artwork loads from its image servers into memory. Track polling stops when the panel closes. Use the eject button to disconnect. DevIsland does not store listening history.
 - **Notifications** are optional and used for timer alerts.
 
 ## Development
@@ -82,4 +82,4 @@ build/DevIsland.app/Contents/MacOS/DevIsland --check-shortcuts
 build/DevIsland.app/Contents/MacOS/DevIsland --test
 ```
 
-[Report an issue](https://github.com/fugrace/DevIsland/issues/new) with your macOS version, display setup, panel mode and steps to reproduce. Please remove private information from screenshots. See the [release checklist](ROADMAP.md) for planned work.
+[Report an issue](https://github.com/fugrace/DevIsland/issues/new) with your macOS version, display setup, panel mode and steps to reproduce. Please remove private information from screenshots. See the [release checklist](docs/ROADMAP.md) for planned work.

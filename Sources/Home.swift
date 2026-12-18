@@ -97,7 +97,7 @@ struct HomeMedia: View {
             Image(systemName: "chevron.forward").font(.caption)
           }
           Spacer(minLength: 0)
-          PlayerIcons(size: 64, active: session.player)
+          NowPlayingCover(session: session, size: 64)
           Text(
             session.track.name.isEmpty
               ? session.player?.rawValue ?? "Spotify · Apple Music" : session.track.name
@@ -137,96 +137,5 @@ struct HomeMedia: View {
       }
       Spacer(minLength: 0)
     }
-  }
-}
-struct HomeEditor: View {
-  @ObservedObject var m: Monitor
-  @AppStorage("graphBars") var bars = false
-  @Environment(\.accessibilityReduceMotion) var reduceMotion
-  var body: some View {
-    VStack(spacing: 15) {
-      HStack {
-        Label(L("Ana ekranı düzenle", "Edit home"), systemImage: "slider.horizontal.3").font(
-          .headline)
-        Spacer()
-        Button(L("Sıfırla", "Reset")) {
-          m.layout = HomeLayout()
-          bars = false
-        }.foregroundStyle(subdued)
-        Button {
-          m.editingHome = false
-        } label: {
-          Text(L("Bitti", "Done")).padding(.horizontal, 16).frame(height: 28).background(
-            mint, in: Capsule()
-          ).foregroundStyle(light ? Color.white : Color.black)
-        }
-      }
-      HStack(spacing: 12) {
-        ForEach(m.layout.visible) { card in
-          let index = m.layout.visible.firstIndex(of: card) ?? 0
-          VStack(spacing: 12) {
-            HStack {
-              Button {
-                m.layout.move(index, index - 1)
-              } label: {
-                Image(systemName: "chevron.backward").frame(width: 26, height: 26).background(
-                  selected, in: Circle())
-              }.disabled(index == 0).help(L("Öne taşı", "Move earlier"))
-              Spacer()
-              Label(card.title, systemImage: card.icon).font(.headline).foregroundStyle(mint)
-              Spacer()
-              Button {
-                m.layout.move(index, index + 1)
-              } label: {
-                Image(systemName: "chevron.forward").frame(width: 26, height: 26).background(
-                  selected, in: Circle())
-              }.disabled(index == 2).help(L("Sona doğru taşı", "Move later"))
-            }
-            if card == .system {
-              HStack {
-                ForEach([false, true], id: \.self) { useBars in
-                  Button {
-                    bars = useBars
-                  } label: {
-                    VStack(spacing: 10) {
-                      Image(systemName: useBars ? "chart.bar.fill" : "chart.xyaxis.line").font(
-                        .title)
-                      Text(useBars ? L("Sütun", "Bars") : L("Çizgi", "Line"))
-                    }.frame(maxWidth: .infinity).frame(height: 124).background(
-                      bars == useBars ? mint.opacity(0.12) : selected,
-                      in: RoundedRectangle(cornerRadius: 12)
-                    ).foregroundStyle(bars == useBars ? mint : subdued)
-                  }
-                }
-              }
-            } else {
-              VStack(spacing: 4) {
-                ForEach(HomeCard.allCases.filter { $0 != .system && $0.available }) { option in
-                  Button {
-                    m.layout.assign(option, to: index)
-                  } label: {
-                    HStack {
-                      Image(systemName: option.icon).frame(width: 18)
-                      Text(option.title)
-                      Spacer()
-                      if card == option { Image(systemName: "checkmark") }
-                    }.padding(.horizontal, 10).frame(height: 28).background(
-                      card == option ? mint.opacity(0.13) : .clear,
-                      in: RoundedRectangle(cornerRadius: 8)
-                    ).foregroundStyle(card == option ? mint : ink).contentShape(Rectangle())
-                  }
-                }
-              }.frame(height: 124, alignment: .top)
-            }
-          }.padding(12).frame(maxWidth: .infinity).background(
-            tile, in: RoundedRectangle(cornerRadius: 17))
-        }
-      }.animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: m.layout.visible)
-      Text(
-        L(
-          "Kartları oklarla sırala. Değişiklikler otomatik kaydedilir.",
-          "Use the arrows to reorder cards. Changes are saved automatically.")
-      ).font(.caption).foregroundStyle(subdued)
-    }.lineLimit(1).minimumScaleFactor(0.75)
   }
 }

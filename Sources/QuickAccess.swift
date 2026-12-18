@@ -121,7 +121,7 @@ struct QuickAccess: View {
   var body: some View {
     if preview { favorites } else { fullList }
   }
-  private static let suggestions = Array(
+  static let suggestions = Array(
     [
       "com.apple.Safari", "com.apple.mail", "com.apple.Notes", "com.apple.Maps", "com.apple.Music",
       "com.apple.Photos", "com.apple.Preview", "com.apple.calculator",

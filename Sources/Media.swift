@@ -19,7 +19,10 @@ enum Player: String, CaseIterable {
   var icon: NSImage? { url.map { NSWorkspace.shared.icon(forFile: $0.path) } }
 }
 struct Track {
-  var name = "", artist = ""
+  var name = "", artist = "", album = ""
+  var artworkURL: URL?
+  var localCover: CGImage?
+  var identity: [String] { [name, artist, album] }
   var playing = false
   var position = 0.0, duration = 0.0
   static func duration(_ raw: Double, for player: Player) -> Double {
@@ -51,7 +54,16 @@ struct PlayerEvents {
     record.setDescriptor(container, forKeyword: code("from"))
     return record.coerce(toDescriptorType: code("obj "))!
   }
+  private func firstArtwork(_ track: Descriptor) -> Descriptor? {
+    let record = Descriptor.record()
+    record.setDescriptor(Descriptor(typeCode: code("cArt")), forKeyword: code("want"))
+    record.setDescriptor(Descriptor(enumCode: code("indx")), forKeyword: code("form"))
+    record.setDescriptor(Descriptor(int32: 1), forKeyword: code("seld"))
+    record.setDescriptor(track, forKeyword: code("from"))
+    return record.coerce(toDescriptorType: code("obj "))
+  }
   func validateSelectors() {
+    precondition(firstArtwork(property("pTrk")) != nil)
     precondition(property("pnam", inside: property("pTrk")).descriptorType == code("obj "))
     precondition(code("PlPs") == 0x506c_5073)
   }
@@ -66,7 +78,7 @@ struct PlayerEvents {
     if error != 0 { throw NSError(domain: NSOSStatusErrorDomain, code: Int(error)) }
     return reply.paramDescriptor(forKeyword: code("----")) ?? .null()
   }
-  func read(_ action: PlaybackCommand?) throws -> Track {
+  func read(_ action: PlaybackCommand?, previous: Track) throws -> Track {
     if let action {
       _ = try send(player == .spotify ? "spfy" : "hook", action.rawValue)
     }
@@ -80,6 +92,16 @@ struct PlayerEvents {
     guard let name = get("pnam")?.stringValue, !name.isEmpty else { return result }
     result.name = name
     result.artist = get("pArt")?.stringValue ?? ""
+    result.album = get("pAlb")?.stringValue ?? ""
+    if player == .spotify {
+      if let raw = get("aUrl")?.stringValue { result.artworkURL = Artwork.spotifyURL(raw) }
+    } else if previous.identity == result.identity, let cover = previous.localCover {
+      result.localCover = cover
+    } else if let artwork = firstArtwork(track),
+      let raw = try? send("core", "getd", property("pRaw", inside: artwork))
+    {
+      result.localCover = Artwork.thumbnail(raw.data)
+    }
     result.duration = Track.duration(get("pDur")?.doubleValue ?? 0, for: player)
     result.position = (try? send("core", "getd", property("pPos")).doubleValue) ?? 0
     return result
@@ -90,13 +112,42 @@ final class MediaSession: ObservableObject {
   @Published private(set) var track = Track()
   @Published private(set) var busy = false
   @Published private(set) var failed: Player?
+  @Published private(set) var cover: CGImage?
+  private var download: Task<Void, Never>?
+  private var coverURL: URL?
+  private var retryAfter = Date.distantPast
+  private func updateCover(_ next: Track) {
+    if coverURL != next.artworkURL {
+      download?.cancel()
+      download = nil
+      coverURL = next.artworkURL
+      cover = nil
+      retryAfter = .distantPast
+    }
+    guard let url = coverURL else {
+      cover = next.localCover
+      return
+    }
+    guard cover == nil, download == nil, timer != nil, Date() >= retryAfter else { return }
+    download = Task { @MainActor [weak self] in
+      let image = await Artwork.fetch(url)
+      guard !Task.isCancelled, let self, self.coverURL == url else { return }
+      self.download = nil
+      self.cover = image
+      if image == nil { self.retryAfter = Date().addingTimeInterval(30) }
+    }
+  }
   private var generation = 0
   private var timer: Timer?
   private let queue = DispatchQueue(label: "dev.devisland.media", qos: .utility)
   func visible(_ value: Bool) {
     timer?.invalidate()
     timer = nil
-    guard value, player != nil, Module.media.enabled else { return }
+    guard value, player != nil, Module.media.enabled else {
+      download?.cancel()
+      download = nil
+      return
+    }
     refresh()
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -107,6 +158,7 @@ final class MediaSession: ObservableObject {
     visible(false)
     player = nil
     track = Track()
+    updateCover(track)
     failed = nil
     busy = false
   }
@@ -124,14 +176,16 @@ final class MediaSession: ObservableObject {
     }
     let events = PlayerEvents(player: player, pid: app.processIdentifier)
     let token = generation
+    let previous = track
     busy = true
     queue.async { [weak self] in
-      let result = try? events.read(action)
+      let result = try? events.read(action, previous: previous)
       DispatchQueue.main.async { [weak self] in
         guard let self, token == self.generation else { return }
         self.busy = false
         if let result {
           self.track = result
+          self.updateCover(result)
         } else {
           self.disconnect()
           self.failed = player
@@ -296,12 +350,15 @@ struct MediaPane: View {
         Button {
           open(source)
         } label: {
-          logo(source, 56)
+          NowPlayingCover(session: session, size: 76)
         }.help(source.rawValue)
         VStack(alignment: .leading, spacing: 4) {
-          Text(t.name.isEmpty ? source.rawValue : t.name).font(.headline)
+          Text(t.name.isEmpty ? source.rawValue : t.name).font(.headline).lineLimit(2).help(t.name)
           Text(t.artist.isEmpty ? source.rawValue : t.artist).foregroundStyle(subdued).font(
             .caption)
+          if !t.album.isEmpty {
+            Text(t.album).font(.caption).foregroundStyle(subdued).lineLimit(1).help(t.album)
+          }
         }
         Spacer()
         Button {

@@ -10,7 +10,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>DevIsland</string>
 <key>CFBundleName</key><string>DevIsland</string>
 <key>CFBundleIdentifier</key><string>dev.devisland.mac</string>
-<key>CFBundleVersion</key><string>16</string>
+<key>CFBundleVersion</key><string>17</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleLocalizations</key><array><string>tr</string><string>en</string><string>zh</string><string>hi</string><string>es</string><string>ar</string><string>fr</string><string>bn</string><string>pt</string><string>id</string><string>ur</string><string>ru</string></array>
@@ -20,7 +20,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict></plist>
 PLIST
-swiftc -swift-version 5 -target arm64-apple-macos14.0 -O -import-objc-header Metrics.h *.swift -o "$app/Contents/MacOS/DevIsland"
-if [ -f DevIsland.icns ]; then cp DevIsland.icns "$app/Contents/Resources/"; fi
+swiftc -swift-version 5 -target arm64-apple-macos14.0 -O -j4 -import-objc-header Sources/Metrics.h Sources/*.swift -o "$app/Contents/MacOS/DevIsland"
+cp Resources/DevIsland.icns "$app/Contents/Resources/"
 cp Resources/Spotify_Primary_Logo_RGB_Green.png "$app/Contents/Resources/"
 codesign --force --sign - "$app"

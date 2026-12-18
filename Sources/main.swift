@@ -794,6 +794,11 @@ if CommandLine.arguments.contains("--check-shortcuts") {
     precondition(Track.duration(source == .spotify ? 125000 : 125, for: source) == 125)
   }
   precondition(Track.stamp(125) == "2:05")
+  precondition(Artwork.spotifyURL("https://i.scdn.co/image/sample") != nil)
+  precondition(Artwork.spotifyURL("https://cdn.spotifycdn.com/image/sample") != nil)
+  precondition(Artwork.spotifyURL("file:///example") == nil)
+  precondition(Artwork.spotifyURL("https://i.scdn.co.example.com/image/sample") == nil)
+  precondition(Artwork.thumbnail(Player.spotifyLogo!.tiffRepresentation!) != nil)
   precondition(Player.spotifyLogo?.isValid == true, "Missing Spotify logo")
   print("System language and media checks passed")
   var layout = HomeLayout()
