@@ -79,6 +79,15 @@
       DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
 
         self.m.navigate(.shortcuts)
+        self.m.withPicker {
+          checkPanel(!self.top.isVisible && !self.bodyPanel.isVisible && !self.joinPanel.isVisible)
+          checkPanel(!self.leftShoulder.panel.isVisible && !self.rightShoulder.panel.isVisible)
+          self.outsideClick(.zero)
+          checkPanel(self.m.open && self.m.picking)
+        }
+        checkPanel(!self.m.picking && self.m.tab == .shortcuts && self.m.pinned)
+        checkPanel(self.top.isVisible && self.bodyPanel.isVisible)
+        print("Picker hides all overlay windows and restores Shortcuts")
       }
       DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
 

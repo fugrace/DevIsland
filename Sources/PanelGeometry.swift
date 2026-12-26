@@ -99,8 +99,8 @@ extension Delegate {
     compact = 140
     stopAnimation()
     checkSide(force: true)
-    resize(m.open ? 1 : 0)
-    top.orderFrontRegardless()
+    resize(m.open && !m.picking ? 1 : 0)
+    if !m.picking { top.orderFrontRegardless() }
   }
   func resize(_ fraction: CGFloat) {
     if fraction == 0 { m.closing = false }

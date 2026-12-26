@@ -128,16 +128,10 @@ extension Monitor {
     return true
   }
   func pickFiles() {
-    picking = true
-    defer {
-      picking = false
-      pinned = true
-    }
     let p = NSOpenPanel()
     p.canChooseFiles = true
     p.canChooseDirectories = true
     p.allowsMultipleSelection = true
-    NSApp.activate(ignoringOtherApps: true)
-    if p.runModal() == .OK { _ = addFiles(p.urls) }
+    _ = addFiles(choose(p))
   }
 }

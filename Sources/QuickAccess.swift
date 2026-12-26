@@ -81,7 +81,6 @@ struct QuickAccess: View {
       })
   }
   private func choose() {
-    m.picking = true
     let panel = NSOpenPanel()
     panel.title = L("Kısayollar", "Shortcuts")
     panel.prompt = L("Ekle", "Add")
@@ -89,19 +88,16 @@ struct QuickAccess: View {
     panel.allowsMultipleSelection = true
     panel.canChooseDirectories = false
     panel.directoryURL = URL(fileURLWithPath: "/Applications")
-    NSApp.activate(ignoringOtherApps: true)
-    panel.level = .floating
-    if panel.runModal() == .OK {
+    let urls = m.choose(panel)
+    if !urls.isEmpty {
       let before = library.items.count
-      library.add(panel.urls)
+      library.add(urls)
       let n = library.items.count - before
       m.notify(
         n > 0
           ? L("Eklenen", "Added") + " \(n)"
           : L("Yeni uygulama eklenmedi", "No apps added"))
     }
-    m.picking = false
-    m.pinned = true
   }
   private func launch(_ entry: Shortcut) {
     guard let url = entry.url, FileManager.default.fileExists(atPath: url.path) else {

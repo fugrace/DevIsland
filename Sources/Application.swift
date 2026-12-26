@@ -53,6 +53,12 @@ import UserNotifications
     m.reveal = { [weak self] in self?.show() }
     m.close = { [weak self] in self?.hide() }
     m.settings = { [weak self] in self?.menu() }
+    m.pickerVisibility = { [weak self] showing in
+      guard let self else { return }
+      self.stopAnimation()
+      self.resize(showing || !self.m.open ? 0 : 1)
+      if showing { self.top.orderOut(nil) } else { self.top.orderFrontRegardless() }
+    }
     surface.wantsLayer = true
     blur.material = .hudWindow
     blur.blendingMode = .behindWindow

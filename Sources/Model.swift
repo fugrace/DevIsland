@@ -127,7 +127,27 @@ final class Monitor {
 
   let media = MediaSession()
   let library = Shortcuts()
-  var picking = false
+  private(set) var picking = false
+  var pickerVisibility: (Bool) -> Void = { _ in }
+  func withPicker(_ present: () -> Void) {
+    guard !picking else { return }
+    picking = true
+    pinned = true
+    pickerVisibility(true)
+    defer {
+      picking = false
+      pickerVisibility(false)
+    }
+    present()
+  }
+  func choose(_ panel: NSOpenPanel) -> [URL] {
+    var urls = [URL]()
+    withPicker {
+      NSApp.activate(ignoringOtherApps: true)
+      if panel.runModal() == .OK { urls = panel.urls }
+    }
+    return urls
+  }
   var close: () -> Void = {}
   var settings: () -> Void = {}
   var reset: Timer?
