@@ -1,14 +1,27 @@
 name: Build DevIsland
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mac:
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - run: ./build.sh
-      - run: codesign --verify --strict build/DevIsland.app
-      - run: build/DevIsland.app/Contents/MacOS/DevIsland --check-shortcuts
+      - name: Check signatures, resources, samplers and panel layouts
+        run: ./scripts/check.sh --panel
+      - name: Verify the build without test code
+        run: |
+          ./build.sh --distribution
+          codesign --verify --strict build/distribution/DevIsland.app
+          bash -n scripts/distribute.sh

@@ -14,5 +14,10 @@ xcuserdata/
 *.app/
 *.dmg
 
+/output/
+*.p8
+*.cer
+*.keychain-db
+
 # Local translations of project notes
 *.tr.md
