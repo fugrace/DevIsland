@@ -30,7 +30,7 @@ open build/DevIsland.app
 
 DevIsland runs without a Dock icon. To start it at login, quit the local build, copy `build/DevIsland.app` to Applications and launch that copy before enabling **Launch at login**.
 
-The build script signs the app ad hoc for local use. There is no notarized download yet. See the [release checklist](docs/ROADMAP.md).
+The build script signs the app ad hoc for local use. No notarized app is included.
 
 ## Customize your panel
 
@@ -104,7 +104,7 @@ After building, run the checks in a graphical macOS session. The panel opens bri
 
 Omit `--panel` for signature, localization, model and sampler checks only. Run `./build.sh --distribution` to compile the app without the test entry points. This build is also signed ad hoc.
 
-[Report a bug](https://github.com/fugrace/DevIsland/issues/new/choose) · [Open issues](https://github.com/fugrace/DevIsland/issues) · [Release checks](docs/ROADMAP.md)
+[Report a bug](https://github.com/fugrace/DevIsland/issues/new/choose) · [Test coverage and limitations](docs/VERIFICATION.md) · [Resolved issues](https://github.com/fugrace/DevIsland/issues?q=is%3Aissue+is%3Aclosed)
 
 ## License
 
