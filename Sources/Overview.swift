@@ -65,7 +65,8 @@ extension Dashboard {
     }
   }
   var navigation: some View {
-    HStack(spacing: 10) {
+    let sideWidth: CGFloat = 120
+    return HStack(spacing: 10) {
       if m.wide {
         Button {
           if m.tab == .system { m.editor = .home } else { m.settings() }
@@ -75,6 +76,7 @@ extension Dashboard {
         }.help(m.tab == .system ? L("Ana ekranı düzenle", "Edit home") : L("Ayarlar", "Settings"))
           .accessibilityLabel(
             m.tab == .system ? L("Ana ekranı düzenle", "Edit home") : L("Ayarlar", "Settings"))
+          .frame(width: sideWidth, alignment: .leading)
         Spacer(minLength: 0)
       }
       ViewThatFits(in: .horizontal) {
@@ -89,7 +91,7 @@ extension Dashboard {
             Text(ctx.date, format: .dateTime.weekday(.abbreviated).day()).foregroundStyle(subdued)
             Text(ctx.date, style: .time).monospacedDigit().foregroundStyle(ink)
           }.font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-        }.frame(width: 120, alignment: .trailing)
+        }.frame(width: sideWidth, alignment: .trailing)
       }
     }.frame(height: 32)
   }
