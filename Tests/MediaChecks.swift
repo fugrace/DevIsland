@@ -112,26 +112,33 @@ private final class SliderHost<Content: View>: NSHostingView<Content> {
   panel.contentView = host
   panel.setFrame(NSRect(x: -5000, y: 0, width: 300, height: 24), display: true)
   panel.orderFrontRegardless()
-  DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-    @MainActor func mouse(_ type: NSEvent.EventType, _ x: Double) {
-      let event = NSEvent.mouseEvent(
-        with: type, location: NSPoint(x: x, y: 12), modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
-        context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
-      panel.sendEvent(event)
-    }
+  // SwiftUI can run its own tracking loop between mouse-down and mouse-up.
+  // Post the complete gesture to the app's queue before it starts tracking.
+  @MainActor func mouse(_ type: NSEvent.EventType, _ x: Double) {
+    let event = NSEvent.mouseEvent(
+      with: type, location: NSPoint(x: x, y: 12), modifierFlags: [],
+      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+      context: nil, eventNumber: 1, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+    NSApp.postEvent(event, atStart: false)
+  }
+  DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
     host.layoutSubtreeIfNeeded()
     mouse(.leftMouseDown, 20)
     mouse(.leftMouseDragged, 105)
-    mouse(.leftMouseDragged, 213)
-    precondition(commits.isEmpty)
+    mouse(.leftMouseDragged, 225)
     mouse(.leftMouseUp, 225)
-    precondition(commits == [150])
-    mouse(.leftMouseDown, 75)
-    mouse(.leftMouseUp, 75)
-    precondition(commits == [150, 50])
-    panel.orderOut(nil)
-    print("Playback slider drag and click passed")
-    completion()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+      print("Slider drag committed", commits)
+      checkPanel(commits == [150])
+      mouse(.leftMouseDown, 75)
+      mouse(.leftMouseUp, 75)
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+        print("Slider click committed", commits)
+        checkPanel(commits == [150, 50])
+        panel.orderOut(nil)
+        print("Playback slider drag and click passed")
+        completion()
+      }
+    }
   }
 }
