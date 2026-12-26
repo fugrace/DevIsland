@@ -13,7 +13,7 @@ enum Player: String, CaseIterable {
     URL(string: self == .spotify ? "https://open.spotify.com/" : "https://music.apple.com/")!
   }
   var accent: Color { self == .spotify ? mint : (light ? .red : .pink) }
-  static let spotifyLogo = Bundle.main.url(
+  @MainActor static let spotifyLogo = Bundle.main.url(
     forResource: "Spotify_Primary_Logo_RGB_Green", withExtension: "png"
   ).flatMap { NSImage(contentsOf: $0) }
   var icon: NSImage? { url.map { NSWorkspace.shared.icon(forFile: $0.path) } }
