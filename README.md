@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-55efc4)](LICENSE)
 &nbsp; macOS 14+ · Apple silicon · SwiftUI & AppKit
 
-[Build from source](#build-from-source) · [Customize your panel](#customize-your-panel) · [Gallery](#gallery) · [Privacy](#privacy-and-permissions)
+[Build from source](#build-from-source) · [Customize your panel](#customize-your-panel) · [Music controls](#music-controls) · [Gallery](#gallery) · [Privacy](#privacy-and-permissions)
 
 </div>
 
@@ -40,9 +40,24 @@ The build script signs the app ad hoc for local use. There is no notarized downl
 
 ![Home editor with card ordering controls, chart styles and companion card choices](docs/images/editor.png)
 
+## Music controls
+
+Open Spotify or Apple Music on your Mac. In **Media**, click **Connect** beside the player and allow Automation when prompted. The panel picks up the cover, track title, artist and album.
+
+![Spotify controls with cover art, a seek bar, volume, shuffle and repeat](docs/images/spotify.png)
+
+- **Seek** by clicking the timeline or dragging the playhead. The preview shows the target time. Release to jump there, or use the 15-second buttons. Click the duration to show time remaining.
+- **Adjust the player volume** with the upper slider. Click the speaker to mute and restore the previous level.
+- **Shuffle and repeat** follow the connected player. Apple Music also supports repeating a single track. Controls depend on the current playback source.
+- **Keep a small player on Home** with **Edit home → Media**. Click the cover to open the full controls. Use the eject button to disconnect.
+
+| Apple Music · Light theme | Media card · Home |
+| --- | --- |
+| [![Apple Music with repeat one enabled](docs/images/apple-music.png)](docs/images/apple-music.png) | [![Home with a smaller player and timeline](docs/images/home-media.png)](docs/images/home-media.png) |
+
 ## Gallery
 
-The screenshots use sample readings, process names and a simulated desktop.
+Screenshots use sample readings, fictional tracks and original cover illustrations on a simulated desktop.
 
 | Processes · Search by name or PID | Media · Choose a player |
 | --- | --- |
@@ -62,7 +77,7 @@ The System graph shows the share of total CPU capacity in use. The Processes tab
 | Shortcuts | Click a suggested Apple app to add it, or use **Add app** to pick your own. No favorites are preselected. |
 | File shelf | Drag files toward the notch, then drop them on the shelf. Drag them out to another app. Removing a reference leaves the original file alone. |
 | Focus | Start a timer from the dashboard or open **Tools → Focus** for duration presets and Pomodoro sessions. |
-| Media | Open Spotify or Apple Music, then choose **Connect** in Media to play, pause or skip tracks. |
+| Media | [Control a connected desktop player](#music-controls) or add a player to Home. |
 | Web players | YouTube Music and links for missing desktop players open in your browser. Browser playback controls are unavailable. |
 
 ## Language
@@ -81,7 +96,7 @@ Settings and shortcut identifiers or paths stay on your Mac. The shelf holds ref
 
 ## Development
 
-After building, run the checks in a graphical macOS session. The panel opens briefly in each layout and quits automatically.
+After building, run the checks in a graphical macOS session. The panel opens briefly in each layout and quits automatically. Media tests use simulated Apple events and an offscreen slider. They do not start playback or require access to your music library.
 
 ```sh
 ./scripts/check.sh --panel

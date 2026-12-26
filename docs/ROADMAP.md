@@ -11,6 +11,12 @@ DevIsland currently builds from source. The [milestone](https://github.com/fugra
 | [Top bar](https://github.com/fugrace/DevIsland/issues/2) | Verify the entire **Show focus timer** switch is inside the panel in both layouts. |
 | [Pomodoro](https://github.com/fugrace/DevIsland/issues/3) | Run four rounds, pause a break and leave Pomodoro. Verify the previous timer duration and cleared break state. |
 
+### Media
+
+The test player handles Apple events for both desktop apps. The checks cover time conversion, playback commands, seeking across a track change, volume bounds, shuffle and repeat. A separate panel check drags the slider and verifies that it sends one command on release.
+
+Before shipping, connect each desktop player and compare its position with the panel after seeking. Test a paused track, a source without a duration, volume restore and disconnecting while artwork is loading.
+
 ## On a Mac
 
 Run the [build and panel checks](../README.md#development) on the candidate commit. Keep local traces private. Remove account names, paths, track details and process lists from public reports.
