@@ -36,10 +36,10 @@ extension Monitor {
   }
   func refreshAlerts() {
     guard UserDefaults.standard.bool(forKey: "alerts") else { return }
-    Task {
-      let auth = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-      if auth == .denied || auth == .notDetermined {
-        UserDefaults.standard.set(false, forKey: "alerts")
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      let status = settings.authorizationStatus
+      if status == .denied || status == .notDetermined {
+        DispatchQueue.main.async { UserDefaults.standard.set(false, forKey: "alerts") }
       }
     }
   }
