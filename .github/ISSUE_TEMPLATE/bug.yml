@@ -19,8 +19,8 @@ body:
   - type: input
     id: environment
     attributes:
-      label: macOS, chip and DevIsland version or commit
-      placeholder: macOS 15.5, M2, b1720ce
+      label: DevIsland version or commit
+      description: Include the macOS major version if relevant. Leave out personal identifiers.
     validations:
       required: true
   - type: input
