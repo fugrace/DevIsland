@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HomeEditor: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   @AppStorage("graphBars") var bars = false
   @Environment(\.accessibilityReduceMotion) var reduceMotion
   @State private var selectedIndex = 0
@@ -25,7 +25,7 @@ struct HomeEditor: View {
           Label(L("Sıfırla", "Reset"), systemImage: "arrow.counterclockwise").font(.callout)
         }.foregroundStyle(subdued)
         Button {
-          m.editingHome = false
+          m.editor = nil
         } label: {
           Label(L("Bitti", "Done"), systemImage: "checkmark").font(
             .system(size: 12, weight: .semibold)
@@ -125,6 +125,8 @@ struct HomeEditor: View {
       ).frame(width: 24, height: 24).background(selected, in: Circle())
     }.buttonStyle(WidgetButton()).disabled(!valid).opacity(valid ? 1 : 0.27)
       .help(offset < 0 ? L("Öne taşı", "Move earlier") : L("Sona doğru taşı", "Move later"))
+      .accessibilityLabel(
+        offset < 0 ? L("Öne taşı", "Move earlier") : L("Sona doğru taşı", "Move later"))
   }
   @ViewBuilder private func preview(_ card: HomeCard) -> some View {
     switch card {

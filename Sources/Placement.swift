@@ -2,16 +2,47 @@ import AppKit
 import ApplicationServices
 
 enum Placement: Int {
-  case automatic, left, right, center
-  static func resolve(_ choice: Int, leftBusy: Bool, rightBusy: Bool) -> Placement {
-    if let fixed = Placement(rawValue: choice), fixed != .automatic { return fixed }
-    if rightBusy { return .left }
-    if leftBusy { return .right }
-    return .center
+  case automatic = 0
+  case left = 1
+  case right = 2
+  case center = 3
+  case below = 4
+  var centered: Bool { self == .center || self == .below }
+
+  static func resolve(left: CGFloat, right: CGFloat, y: CGFloat, height: CGFloat, frames: [CGRect])
+    -> Placement
+  {
+    func free(_ x: CGFloat, _ width: CGFloat) -> Bool {
+      let area = CGRect(x: x - 3, y: y, width: width + 6, height: height)
+      return !frames.contains { $0.intersects(area) }
+    }
+    let wing = max(74, ceil((452 - (right - left)) / 2))
+    if free(left - wing, wing) && free(right, wing) { return .center }
+    if free(left - 208, 208) { return .left }
+    if free(right, 208) { return .right }
+    return .below
+  }
+
+  static func obstacles(pid: pid_t, height: CGFloat) -> [CGRect] {
+    let rows =
+      CGWindowListCopyWindowInfo(
+        [.optionOnScreenOnly, .excludeDesktopElements],
+        kCGNullWindowID) as? [[String: Any]] ?? []
+    let layer = Int(CGWindowLevelForKey(.statusWindow))
+    let frames = rows.compactMap { row -> CGRect? in
+      guard (row[kCGWindowLayer as String] as? Int) == layer,
+        (row[kCGWindowOwnerPID as String] as? Int32) != getpid(),
+        let bounds = row[kCGWindowBounds as String] as? [String: Any],
+        let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+        rect.width < 600, rect.height <= height + 10
+      else { return nil }
+      return rect
+    }
+    return frames + menuFrames(pid: pid)
   }
   // Read only menu element frames, never their labels.
-  static func overlapsMenu(pid: pid_t, zone: CGRect) -> Bool? {
-    guard pid > 0, AXIsProcessTrusted() else { return nil }
+  private static func menuFrames(pid: pid_t) -> [CGRect] {
+    guard pid > 0, AXIsProcessTrusted() else { return [] }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.12)
     func attribute(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -23,9 +54,11 @@ enum Placement: Int {
     }
     guard let bar = attribute(app, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID(),
       let items = attribute(bar as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement]
-    else { return nil }
-    var measured = false
+    else { return [] }
+    var frames = [CGRect]()
+    let start = ProcessInfo.processInfo.systemUptime
     for item in items {
+      if ProcessInfo.processInfo.systemUptime - start > 0.3 { break }
       guard let pos = attribute(item, kAXPositionAttribute),
         let size = attribute(item, kAXSizeAttribute), CFGetTypeID(pos) == AXValueGetTypeID(),
         CFGetTypeID(size) == AXValueGetTypeID()
@@ -35,10 +68,9 @@ enum Placement: Int {
       guard AXValueGetValue(pos as! AXValue, .cgPoint, &p),
         AXValueGetValue(size as! AXValue, .cgSize, &s), s.width > 0
       else { continue }
-      measured = true
-      if zone.intersects(CGRect(origin: p, size: s)) { return true }
+      frames.append(CGRect(origin: p, size: s))
     }
-    return measured ? false : nil
+    return frames
   }
 }
 
@@ -61,7 +93,7 @@ final class NotchFillet: NSView {
 }
 
 // Keep the two curved joins transparent to clicks on adjacent menu items.
-final class PanelShoulder {
+@MainActor final class PanelShoulder {
   let panel = window()
   private let material = NSVisualEffectView()
   private let mask = CAShapeLayer()

@@ -3,7 +3,9 @@ import SwiftUI
 import UserNotifications
 
 enum Module: Int, CaseIterable, Identifiable {
-  case focus, shelf, media
+  case focus = 0
+  case shelf = 1
+  case media = 2
   var id: Int { rawValue }
   var title: String {
     [L("Odak", "Focus"), L("Dosya rafı", "File shelf"), L("Medya", "Media")][id]
@@ -15,29 +17,44 @@ enum Module: Int, CaseIterable, Identifiable {
 extension Monitor {
   func openMedia() {
     guard Module.media.enabled else { return }
-    editingBar = false
-    section = nil
-    tab = 4
+    navigate(.media)
   }
   func switchModule(_ mod: Module) {
     let was = mod.enabled
     UserDefaults.standard.set(was, forKey: "off.\(mod.id)")
     if was {
-      if section == mod { section = nil }
+      if section == mod { navigate(.tools) }
       if mod == .focus { resetClock() }
       if mod == .media {
         media.disconnect()
-        if tab == 4 { tab = 0 }
+        if tab == .media { navigate(.system) }
       }
 
     }
-    objectWillChange.send()
+    appearanceVersion += 1
+    preferencesChanged()
+  }
+  func refreshAlerts() {
+    guard UserDefaults.standard.bool(forKey: "alerts") else { return }
+    Task {
+      let auth = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+      if auth == .denied || auth == .notDetermined {
+        UserDefaults.standard.set(false, forKey: "alerts")
+      }
+    }
   }
   func alert(_ text: String) {
+    #if !DISTRIBUTION
+      if CommandLine.arguments.contains("--test")
+        || CommandLine.arguments.contains("--check-shortcuts")
+      {
+        return
+      }
+    #endif
     banner = text
     bannerReset?.invalidate()
     bannerReset = Timer.scheduledTimer(withTimeInterval: 6, repeats: false) { [weak self] _ in
-      self?.banner = ""
+      MainActor.assumeIsolated { self?.banner = "" }
     }
     if UserDefaults.standard.bool(forKey: "alerts") {
       let content = UNMutableNotificationContent()
@@ -48,15 +65,19 @@ extension Monitor {
         UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
   }
+  func setPomodoro(_ enabled: Bool) {
+    if !pomodoro { normalMinutes = minutes }
+    pomodoro = enabled
+    minutes = enabled ? 25 : normalMinutes
+    resetClock()
+  }
   func resetClock() {
     clock?.invalidate()
     clock = nil
     deadline = nil
-    if pomodoro {
-      resting = false
-      rounds = 0
-      minutes = 25
-    }
+    resting = false
+    rounds = 0
+    if pomodoro { minutes = 25 }
     remaining = minutes * 60
   }
   func tick(_ now: Date = Date()) {
@@ -71,26 +92,27 @@ extension Monitor {
         resting.toggle()
         minutes = resting ? (rounds % 4 == 0 ? 15 : 5) : 25
         remaining = minutes * 60
-        if !CommandLine.arguments.contains("--test") {
-          alert(resting ? L("Mola zamanı", "Break time") : L("Odak zamanı", "Focus time"))
-        }
-        startPause()
-      } else if !CommandLine.arguments.contains("--test") {
+        alert(resting ? L("Mola zamanı", "Break time") : L("Odak zamanı", "Focus time"))
+        // A late wake should not silently consume the next session.
+        if now.timeIntervalSince(end) < 60 { startPause(at: now) }
+      } else {
         alert(L("Süre doldu", "Time is up"))
       }
     }
   }
-  func startPause() {
+  func startPause(at now: Date = Date()) {
     if deadline != nil {
-      tick()
+      tick(now)
       clock?.invalidate()
       clock = nil
       deadline = nil
       return
     }
     if remaining == 0 { resetClock() }
-    deadline = Date().addingTimeInterval(Double(remaining))
-    let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+    deadline = now.addingTimeInterval(Double(remaining))
+    let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.tick() }
+    }
     RunLoop.main.add(t, forMode: .common)
     clock = t
   }
@@ -101,8 +123,7 @@ extension Monitor {
     guard !valid.isEmpty else { return false }
     for url in valid where !files.contains(url) { files.append(url) }
     dropAccepted()
-    tab = 3
-    section = .shelf
+    navigate(.tools, to: .shelf)
     reveal()
     return true
   }

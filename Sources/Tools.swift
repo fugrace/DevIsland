@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 struct Tools: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
 
   @AppStorage("alerts") var alerts = false
   @State var targeted = false
@@ -25,7 +25,7 @@ struct Tools: View {
       if let mod = m.section, mod.enabled {
         HStack {
           Button {
-            m.section = nil
+            m.navigate(.tools)
           } label: {
             HStack(spacing: 4) {
               Image(systemName: "chevron.backward")
@@ -35,12 +35,11 @@ struct Tools: View {
           Spacer()
           if mod == .focus {
             Button {
-              m.pomodoro.toggle()
-              m.resetClock()
+              m.setPomodoro(!m.pomodoro)
             } label: {
               Label("Pomodoro", systemImage: m.pomodoro ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(m.pomodoro ? mint : subdued)
-            }.disabled(m.deadline != nil)
+            }.disabled(m.deadline != nil).accessibilityAddTraits(m.pomodoro ? .isSelected : [])
             Spacer()
           }
           Label(mod.title, systemImage: mod.symbol).foregroundStyle(mod.color)
@@ -62,7 +61,7 @@ struct Tools: View {
           HStack(spacing: 12) {
             ForEach(available) { mod in
               Button {
-                m.section = mod
+                m.navigate(.tools, to: mod)
               } label: {
                 VStack(spacing: 12) {
 
@@ -92,8 +91,9 @@ struct Tools: View {
     VStack(spacing: 10) {
       if m.pomodoro {
         Text(
-          (m.resting ? L("Mola", "Break") : L("Odak", "Focus")) + " · " + String(m.rounds)
-            + L(" tur tamamlandı", " rounds done")
+          (m.resting ? L("Mola", "Break") : L("Odak", "Focus")) + " · "
+            + L("Tamamlanan tur", "Rounds completed") + " "
+            + m.rounds.formatted(.number.locale(Language.locale))
         ).foregroundStyle(mint).frame(height: 27)
       } else {
         HStack {
@@ -113,7 +113,7 @@ struct Tools: View {
           m.minutes = max(1, m.minutes - 1)
           m.resetClock()
         } label: {
-          Image(systemName: "minus.circle").font(.title2)
+          Image(systemName: "minus.circle").font(.title2).accessibilityLabel("−1 " + L("dk", "min"))
         }.disabled(m.deadline != nil || m.pomodoro)
         Text(m.timeLabel).monospacedDigit().font(
           .system(size: 42, weight: .medium, design: .rounded))
@@ -121,7 +121,7 @@ struct Tools: View {
           m.minutes = min(99, m.minutes + 1)
           m.resetClock()
         } label: {
-          Image(systemName: "plus.circle").font(.title2)
+          Image(systemName: "plus.circle").font(.title2).accessibilityLabel("+1 " + L("dk", "min"))
         }.disabled(m.deadline != nil || m.pomodoro)
       }
       ProgressView(value: Double(m.remaining), total: Double(m.minutes * 60)).tint(mint)
@@ -169,36 +169,70 @@ struct Tools: View {
             in: RoundedRectangle(cornerRadius: 12))
       }
       ScrollView {
-        ForEach(m.files, id: \.self) { url in
-          HStack {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(
-              width: 20, height: 20)
-            Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-            Spacer()
-            Button {
-              NSWorkspace.shared.activateFileViewerSelecting([url])
-            } label: {
-              Image(systemName: "magnifyingglass").frame(width: 26, height: 24)
-            }.help(L("Finder’da göster", "Show in Finder"))
-            Button {
-              m.files.removeAll { $0 == url }
-            } label: {
-              Image(systemName: "minus.circle").frame(width: 26, height: 24)
-            }.help(L("Raftan kaldır", "Remove from shelf"))
-          }.padding(.horizontal, 8).frame(height: 31).background(
-            tile, in: RoundedRectangle(cornerRadius: 8)
-          ).onDrag { NSItemProvider(object: url as NSURL) }
+        LazyVStack(spacing: 4) {
+          ForEach(m.files, id: \.self) { url in
+            ShelfRow(m: m, url: url)
+          }
         }
       }
-      Text(
-        L(
-          "Raf açık kalır · Kırmızı düğmeyle kapat",
-          "Shelf stays open · Close with the red button")
-      ).font(.caption).foregroundStyle(subdued)
+      Button(L("Rafı kapat", "Close shelf")) { m.close() }
+        .font(.caption).foregroundStyle(subdued)
     }.contentShape(Rectangle()).dropDestination(for: URL.self) { urls, _ in
       m.addFiles(urls)
     } isTargeted: {
       targeted = $0
     }
+  }
+}
+
+private struct ShelfRow: View {
+  let m: Monitor
+  let url: URL
+  @State private var missing = false
+  @State private var icon: NSImage?
+  @MainActor private static let icons: NSCache<NSURL, NSImage> = {
+    let cache = NSCache<NSURL, NSImage>()
+    cache.countLimit = 64
+    return cache
+  }()
+
+  private func check() {
+    missing = !FileManager.default.fileExists(atPath: url.path)
+    if !missing {
+      icon = Self.icons.object(forKey: url as NSURL) ?? NSWorkspace.shared.icon(forFile: url.path)
+      if let icon { Self.icons.setObject(icon, forKey: url as NSURL) }
+    }
+  }
+  var body: some View {
+    HStack {
+      Group {
+        if let icon, !missing {
+          Image(nsImage: icon).resizable()
+        } else {
+          Image(systemName: "questionmark.folder")
+        }
+      }.frame(width: 20, height: 20)
+      Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+      Spacer()
+      if missing { Text(L("Bulunamadı", "Missing")).font(.caption).foregroundStyle(subdued) }
+      Button {
+        check()
+        if !missing { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+      } label: {
+        Image(systemName: "magnifyingglass").frame(width: 28, height: 26)
+      }.accessibilityLabel(L("Finder’da göster", "Show in Finder")).help(
+        L("Finder’da göster", "Show in Finder"))
+      Button {
+        m.files.removeAll { $0 == url }
+      } label: {
+        Image(systemName: "minus.circle").frame(width: 28, height: 26)
+      }.accessibilityLabel(L("Raftan kaldır", "Remove from shelf")).help(
+        L("Raftan kaldır", "Remove from shelf"))
+    }.padding(.horizontal, 8).frame(height: 32).background(
+      tile, in: RoundedRectangle(cornerRadius: 8)
+    )
+    .onAppear { check() }
+    .onChange(of: m.open) { if m.open { check() } }
+    .onDrag { missing ? NSItemProvider() : NSItemProvider(object: url as NSURL) }
   }
 }

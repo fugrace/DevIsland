@@ -14,131 +14,102 @@ struct WidgetButton: ButtonStyle {
       .animation(reduced ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
   }
 }
-extension Dashboard {
-  var navigation: some View {
-    HStack(spacing: 4) {
-      ForEach(labels.indices, id: \.self) { i in
-        let active = m.tab == i && !m.editingBar
-        Button {
-          m.editingBar = false
-          if m.tab == 3 && (i == 3 || m.shelfOpen) { m.section = nil }
-          m.tab = i
-          if i == 1 { m.sampleApps(ProcessInfo.processInfo.systemUptime) }
-        } label: {
-          HStack(spacing: 6) {
-            if i == 4 {
-              PlayerIcons(size: 20)
-            } else {
-              Image(
-                systemName: [
-                  "waveform.path.ecg", "list.bullet.rectangle", "square.grid.2x2.fill",
-                  "wrench.and.screwdriver.fill",
-                ][i]
-              )
-              .foregroundStyle(active ? mint : subdued)
-            }
-            Text(labels[i])
-          }.font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
-            .foregroundStyle(active ? ink : subdued).padding(.horizontal, 8).frame(height: 30)
-            .background(active ? tile : .clear, in: Capsule()).contentShape(Capsule())
-        }.buttonStyle(WidgetButton()).accessibilityAddTraits(active ? .isSelected : [])
-      }
-    }
-    .padding(.horizontal, 174)
-    .frame(maxWidth: .infinity, alignment: .center)
-    .overlay(alignment: .leading) {
-      HStack(spacing: 6) {
-        if m.tab == 0 && !m.editingBar {
-          Button {
-            m.editingHome = true
-          } label: {
-            Image(systemName: "slider.horizontal.3").frame(width: 28, height: 28).background(
-              tile, in: Circle())
-          }.buttonStyle(WidgetButton()).help(L("Ana ekranı düzenle", "Edit home"))
-            .accessibilityLabel(L("Ana ekranı düzenle", "Edit home"))
-        }
+extension View {
+  func panelCard() -> some View {
+    self.padding(13).frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(tile, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(ink.opacity(0.055)))
+  }
+}
 
-      }.frame(width: 164, alignment: .leading)
-    }
-    .overlay(alignment: .trailing) {
-      TimelineView(.everyMinute) { context in
-        HStack(spacing: 8) {
-          Image(systemName: "calendar").foregroundStyle(lilac)
-          Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
-          Text(context.date, style: .time).monospacedDigit().foregroundStyle(ink).fixedSize()
-        }.environment(\.locale, Locale(identifier: Language.codes[Language.resolved.rawValue]))
-          .font(.system(size: 12, weight: .medium)).foregroundStyle(subdued).lineLimit(1)
-          .minimumScaleFactor(0.75)
-      }.frame(width: 164, alignment: .trailing)
+extension PanelTab {
+  var title: String {
+    switch self {
+    case .system: return L("Sistem", "System")
+    case .processes: return L("İşlemler", "Processes")
+    case .shortcuts: return L("Kısayollar", "Shortcuts")
+    case .tools: return L("Araçlar", "Tools")
+    case .media: return L("Medya", "Media")
     }
   }
-  var miniSystem: some View {
-    Button {
-      m.editingBar = false
-      m.tab = 0
-    } label: {
-      VStack(spacing: 12) {
-        Graph(
-          title: L("İşlemci", "CPU"), value: Indicator.cpu.value(m), icon: "cpu",
-          color: Indicator.cpu.level(m).color(mint), points: m.cpuHistory)
-        Graph(
-          title: L("Bellek", "Memory"), value: Indicator.ram.value(m), icon: "memorychip",
-          color: Indicator.ram.level(m).color(lilac), points: m.ramHistory)
-      }
-    }.buttonStyle(WidgetButton()).help(L("Sistem", "System"))
-  }
-  var overview: some View {
-    VStack(spacing: 13) {
-      if m.editingHome {
-        HomeEditor(m: m)
-      } else {
-        navigation
-        if m.tab == 0 && !m.editingBar {
-          homeCards
-        } else {
-          HStack(spacing: 18) {
-            Group {
-              if m.editingBar {
-                BarSettings(m: m)
-              } else if m.tab == 0 {
-                system
-              } else if m.tab == 1 {
-                apps
-              } else if m.tab == 4 {
-                MediaPane(session: m.media)
-              } else if m.tab == 2 {
-                QuickAccess(m: m, library: m.library)
-              } else {
-                Tools(m: m)
-              }
-            }.frame(width: 414, height: 242, alignment: .top)
-              .id("main-\(m.tab)-\(m.editingBar)-\(m.section?.rawValue ?? -1)").transition(.opacity)
-            Divider()
-            Group {
-              if m.tab == 2 || m.tab == 3 || m.editingBar {
-                miniSystem
-              } else {
-                QuickAccess(m: m, library: m.library, preview: true)
-              }
-            }.frame(width: 160, height: 230)
-            Divider()
-            Group {
-              if m.tab == 3 && !m.editingBar {
-                QuickAccess(m: m, library: m.library, preview: true)
-              } else if Module.focus.enabled || Module.shelf.enabled {
-                UtilityPreview(m: m)
-              } else {
-                NetworkPreview(m: m)
-              }
-            }.frame(maxWidth: .infinity).frame(height: 230)
-          }.frame(height: 242)
-        }
-      }
+  var symbol: String {
+    switch self {
+    case .system: return "waveform.path.ecg"
+    case .processes: return "list.bullet.rectangle"
+    case .shortcuts: return "square.grid.2x2.fill"
+    case .tools: return "wrench.and.screwdriver"
+    case .media: return "music.note"
     }
   }
 }
+
+extension Dashboard {
+  func tabs(icons: Bool) -> some View {
+    HStack(spacing: m.wide ? 5 : 2) {
+      ForEach(PanelTab.allCases.filter { $0 != .media || Module.media.enabled }) { tab in
+        let active = tab == m.tab
+        Button {
+          m.navigate(tab)
+        } label: {
+          HStack(spacing: 5) {
+            if icons { Image(systemName: tab.symbol).font(.system(size: 12, weight: .medium)) }
+            Text(tab.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+              .minimumScaleFactor(0.76)
+          }.padding(.horizontal, m.wide ? 11 : 6).frame(height: 30)
+            .foregroundStyle(active ? mint : subdued)
+            .background(active ? mint.opacity(light ? 0.11 : 0.15) : Color.clear, in: Capsule())
+            .contentShape(Capsule())
+        }.buttonStyle(WidgetButton()).accessibilityAddTraits(active ? .isSelected : [])
+      }
+    }
+  }
+  var navigation: some View {
+    HStack(spacing: 10) {
+      if m.wide {
+        Button {
+          if m.tab == .system { m.editor = .home } else { m.settings() }
+        } label: {
+          Image(systemName: m.tab == .system ? "slider.horizontal.3" : "gearshape")
+            .frame(width: 30, height: 30).background(tile, in: Circle())
+        }.help(m.tab == .system ? L("Ana ekranı düzenle", "Edit home") : L("Ayarlar", "Settings"))
+          .accessibilityLabel(
+            m.tab == .system ? L("Ana ekranı düzenle", "Edit home") : L("Ayarlar", "Settings"))
+        Spacer(minLength: 0)
+      }
+      ViewThatFits(in: .horizontal) {
+        if m.wide { tabs(icons: true).fixedSize() }
+        tabs(icons: false).fixedSize()
+        tabs(icons: false)
+      }
+      if m.wide {
+        Spacer(minLength: 0)
+        TimelineView(.everyMinute) { ctx in
+          HStack(spacing: 7) {
+            Text(ctx.date, format: .dateTime.weekday(.abbreviated).day()).foregroundStyle(subdued)
+            Text(ctx.date, style: .time).monospacedDigit().foregroundStyle(ink)
+          }.font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }.frame(width: 120, alignment: .trailing)
+      }
+    }.frame(height: 32)
+  }
+  var miniSystem: some View {
+    Button {
+      m.navigate(.system)
+    } label: {
+      VStack(spacing: 10) {
+        Graph(
+          title: Indicator.cpu.name, value: Indicator.cpu.value(m), icon: "cpu",
+          color: Indicator.cpu.level(m).color(mint), points: m.cpuHistory)
+        Graph(
+          title: Indicator.ram.name, value: Indicator.ram.value(m), icon: "memorychip",
+          color: Indicator.ram.level(m).color(lilac), points: m.ramHistory)
+      }
+    }.help(L("Sistem", "System"))
+  }
+}
 struct NetworkPreview: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   var body: some View {
     VStack(spacing: 22) {
       ForEach([Indicator.down, .up], id: \.rawValue) { metric in
@@ -152,81 +123,75 @@ struct NetworkPreview: View {
   }
 }
 struct UtilityPreview: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   @Environment(\.accessibilityReduceMotion) var reduced
-  func open(_ tool: Module) {
-    m.editingBar = false
-    m.tab = 3
-    m.section = tool
-  }
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 6) {
       if Module.focus.enabled {
         Button {
-          open(.focus)
+          m.navigate(.tools, to: .focus)
         } label: {
           HStack(spacing: 6) {
             Image(systemName: m.resting ? "cup.and.saucer.fill" : "timer").foregroundStyle(sky)
             Text(m.resting ? L("Mola", "Break") : Module.focus.title).font(.headline)
             Spacer()
-            Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(subdued)
+            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(subdued)
           }.frame(height: 24).contentShape(Rectangle())
         }
         Spacer(minLength: 0)
         Button {
-          open(.focus)
+          m.navigate(.tools, to: .focus)
         } label: {
-          VStack(spacing: 10) {
-            Text(m.timeLabel).font(.system(size: 43, weight: .semibold, design: .rounded))
-              .monospacedDigit().foregroundStyle(sky).contentTransition(
-                reduced ? .identity : .numericText(countsDown: true)
-              ).animation(reduced ? nil : .easeOut(duration: 0.2), value: m.remaining)
-            ProgressView(value: Double(m.remaining), total: Double(m.minutes * 60)).tint(sky)
-          }.contentShape(Rectangle())
-        }
-        HStack(spacing: 18) {
+          ZStack {
+            Circle().stroke(sky.opacity(0.13), lineWidth: 5)
+            Circle().trim(from: 0, to: CGFloat(m.remaining) / CGFloat(max(1, m.minutes * 60)))
+              .stroke(
+                sky.opacity(m.deadline == nil ? 0.58 : 1),
+                style: StrokeStyle(lineWidth: 5, lineCap: .round)
+              )
+              .rotationEffect(.degrees(-90))
+            Text(m.timeLabel).font(.system(size: 24, weight: .semibold, design: .rounded))
+              .monospacedDigit().foregroundStyle(ink)
+              .contentTransition(reduced ? .identity : .numericText(countsDown: true))
+          }.frame(width: 96, height: 96).contentShape(Circle())
+        }.accessibilityLabel(Module.focus.title + " " + m.timeLabel)
+        Spacer(minLength: 0)
+        HStack(spacing: 10) {
           Button {
             m.resetClock()
           } label: {
-            Image(systemName: "arrow.counterclockwise").frame(width: 30, height: 30).background(
-              tile, in: Circle())
-          }.help(L("Sıfırla", "Reset"))
+            Image(systemName: "arrow.counterclockwise").frame(width: 32, height: 32)
+              .background(ink.opacity(0.07), in: Circle())
+          }.accessibilityLabel(L("Sıfırla", "Reset")).help(L("Sıfırla", "Reset"))
           Button {
             m.startPause()
           } label: {
-            Image(systemName: m.deadline == nil ? "play.fill" : "pause.fill").font(.headline)
-              .foregroundStyle(light ? Color.white : Color.black).frame(width: 40, height: 40)
-              .background(sky, in: Circle()).contentTransition(
-                reduced ? .identity : .symbolEffect(.replace))
-          }.help(m.deadline == nil ? L("Başlat", "Start") : L("Duraklat", "Pause"))
-          Button {
-            open(.focus)
-          } label: {
-            Image(systemName: "slider.horizontal.3").frame(width: 30, height: 30).background(
-              tile, in: Circle())
-          }.help(L("Ayarlar", "Settings"))
+            Label(
+              m.deadline == nil ? L("Başlat", "Start") : L("Duraklat", "Pause"),
+              systemImage: m.deadline == nil ? "play.fill" : "pause.fill"
+            )
+            .font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 32)
+            .background(sky, in: Capsule()).foregroundStyle(light ? Color.white : .black)
+          }
         }.buttonStyle(WidgetButton())
-        Spacer(minLength: 0)
       }
       if Module.shelf.enabled {
         Button {
-          open(.shelf)
+          m.navigate(.tools, to: .shelf)
         } label: {
-          HStack(spacing: 7) {
+          HStack(spacing: 6) {
             Image(systemName: "tray.full.fill").foregroundStyle(lilac)
             Text(Module.shelf.title).font(.system(size: 12, weight: .semibold))
-            Spacer(minLength: 1)
+            Spacer(minLength: 0)
             if !m.files.isEmpty {
-              Text("\(m.files.count)").foregroundStyle(lilac)
+              Text(String(m.files.count)).foregroundStyle(lilac)
             } else {
               Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(subdued)
             }
-          }.padding(.horizontal, 11).frame(height: 40).background(
-            lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12)
-          ).contentShape(Rectangle())
-        }.buttonStyle(WidgetButton()).dropDestination(
-          for: URL.self, action: { urls, _ in m.addFiles(urls) }, isTargeted: { _ in })
+          }.padding(.horizontal, 10).frame(height: 36)
+            .background(lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+        }.dropDestination(for: URL.self) { urls, _ in m.addFiles(urls) }
       }
-    }.lineLimit(1).minimumScaleFactor(0.7)
+    }.lineLimit(1).minimumScaleFactor(0.75)
   }
 }

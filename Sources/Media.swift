@@ -41,7 +41,29 @@ enum PlaybackCommand: String {
   case next = "Next"
   case previous = "Prev"
 }
+enum MediaFailure: Error, Equatable {
+  case denied, timeout, stopped, unavailable
+  init(_ error: Error) {
+    switch (error as NSError).code {
+    case -1743, -1744: self = .denied
+    case -1712: self = .timeout
+    case -600, -609: self = .stopped
+    default: self = .unavailable
+    }
+  }
+  var message: String {
+    switch self {
+    case .denied:
+      return L(
+        "Otomasyon iznini kontrol edip tekrar dene.", "Check Automation permission and try again.")
+    case .timeout: return L("Oynatıcı yanıt vermedi.", "Player timed out.")
+    case .stopped: return L("Oynatıcı kapandı.", "Player closed.")
+    case .unavailable: return L("Veri alınamadı", "Data unavailable")
+    }
+  }
+}
 struct PlayerEvents {
+  private let deadline = ProcessInfo.processInfo.systemUptime + 4
   typealias Descriptor = NSAppleEventDescriptor
   let player: Player
   let pid: pid_t
@@ -69,11 +91,15 @@ struct PlayerEvents {
   }
   private func send(_ suite: String, _ id: String, _ object: Descriptor? = nil) throws -> Descriptor
   {
+    try Task.checkCancellation()
     let request = Descriptor(
       eventClass: code(suite), eventID: code(id),
       targetDescriptor: Descriptor(processIdentifier: pid), returnID: -1, transactionID: 0)
     if let object { request.setParam(object, forKeyword: code("----")) }
-    let reply = try request.sendEvent(options: [.waitForReply, .neverInteract], timeout: 3)
+    let remaining = deadline - ProcessInfo.processInfo.systemUptime
+    guard remaining > 0 else { throw MediaFailure.timeout }
+    let reply = try request.sendEvent(
+      options: [.waitForReply, .neverInteract], timeout: min(3, remaining))
     let error = reply.paramDescriptor(forKeyword: code("errn"))?.int32Value ?? 0
     if error != 0 { throw NSError(domain: NSOSStatusErrorDomain, code: Int(error)) }
     return reply.paramDescriptor(forKeyword: code("----")) ?? .null()
@@ -86,15 +112,19 @@ struct PlayerEvents {
     var result = Track()
     result.playing = status.enumCodeValue == code("kPSP")
     let track = property("pTrk")
-    func get(_ key: String) -> Descriptor? {
-      try? send("core", "getd", property(key, inside: track))
+    func get(_ key: String) throws -> Descriptor? {
+      do { return try send("core", "getd", property(key, inside: track)) } catch {
+        let failure = error as? MediaFailure ?? MediaFailure(error)
+        if failure == .unavailable { return nil }
+        throw failure
+      }
     }
-    guard let name = get("pnam")?.stringValue, !name.isEmpty else { return result }
+    guard let name = try get("pnam")?.stringValue, !name.isEmpty else { return result }
     result.name = name
-    result.artist = get("pArt")?.stringValue ?? ""
-    result.album = get("pAlb")?.stringValue ?? ""
+    result.artist = try get("pArt")?.stringValue ?? ""
+    result.album = try get("pAlb")?.stringValue ?? ""
     if player == .spotify {
-      if let raw = get("aUrl")?.stringValue { result.artworkURL = Artwork.spotifyURL(raw) }
+      if let raw = try get("aUrl")?.stringValue { result.artworkURL = Artwork.spotifyURL(raw) }
     } else if previous.identity == result.identity, let cover = previous.localCover {
       result.localCover = cover
     } else if let artwork = firstArtwork(track),
@@ -102,16 +132,16 @@ struct PlayerEvents {
     {
       result.localCover = Artwork.thumbnail(raw.data)
     }
-    result.duration = Track.duration(get("pDur")?.doubleValue ?? 0, for: player)
+    result.duration = Track.duration(try get("pDur")?.doubleValue ?? 0, for: player)
     result.position = (try? send("core", "getd", property("pPos")).doubleValue) ?? 0
     return result
   }
 }
-final class MediaSession: ObservableObject {
+@MainActor final class MediaSession: ObservableObject {
   @Published private(set) var player: Player?
   @Published private(set) var track = Track()
   @Published private(set) var busy = false
-  @Published private(set) var failed: Player?
+  @Published private(set) var failed: MediaFailure?
   @Published private(set) var cover: CGImage?
   private var download: Task<Void, Never>?
   private var coverURL: URL?
@@ -139,19 +169,24 @@ final class MediaSession: ObservableObject {
   }
   private var generation = 0
   private var timer: Timer?
-  private let queue = DispatchQueue(label: "dev.devisland.media", qos: .utility)
+  private var read: Task<Track, Error>?
   func visible(_ value: Bool) {
+    if value && timer != nil && player != nil && Module.media.enabled { return }
     timer?.invalidate()
     timer = nil
     guard value, player != nil, Module.media.enabled else {
+      generation += 1
+      read?.cancel()
+      read = nil
+      if busy { busy = false }
       download?.cancel()
       download = nil
       return
     }
-    refresh()
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-      self?.refresh()
+      MainActor.assumeIsolated { self?.refresh() }
     }
+    refresh()
   }
   func disconnect() {
     generation += 1
@@ -169,27 +204,30 @@ final class MediaSession: ObservableObject {
     visible(true)
   }
   func refresh(_ action: PlaybackCommand? = nil) {
-    guard !busy, let player else { return }
+    guard timer != nil, !busy, let player else { return }
     guard let app = player.running else {
       disconnect()
+      failed = .stopped
       return
     }
     let events = PlayerEvents(player: player, pid: app.processIdentifier)
     let token = generation
     let previous = track
     busy = true
-    queue.async { [weak self] in
-      let result = try? events.read(action, previous: previous)
-      DispatchQueue.main.async { [weak self] in
-        guard let self, token == self.generation else { return }
-        self.busy = false
-        if let result {
-          self.track = result
-          self.updateCover(result)
-        } else {
-          self.disconnect()
-          self.failed = player
-        }
+    let job = Task.detached(priority: .utility) { try events.read(action, previous: previous) }
+    read = job
+    Task { [weak self] in
+      let result = await job.result
+      guard let self, token == self.generation else { return }
+      self.read = nil
+      self.busy = false
+      switch result {
+      case .success(let next):
+        self.track = next
+        self.updateCover(next)
+      case .failure(let error):
+        self.disconnect()
+        self.failed = error as? MediaFailure ?? MediaFailure(error)
       }
     }
   }
@@ -288,7 +326,10 @@ struct MediaPane: View {
             ForEach(Player.allCases, id: \.self) { source in
               let installed = source.url != nil
               let running = activePlayers.contains(source)
-              let status = running ? L("Bağlan", "Connect") : installed ? "macOS" : "Web"
+              let status =
+                running
+                ? L("Bağlan", "Connect")
+                : installed ? L("Uygulamayı aç", "Open app") : L("Tarayıcıda aç", "Open in browser")
               Button {
                 if running {
                   launchError = false
@@ -305,7 +346,7 @@ struct MediaPane: View {
             Button {
               launchError = !NSWorkspace.shared.open(URL(string: "https://music.youtube.com/")!)
             } label: {
-              service("YouTube Music", status: "Web", tint: .red) {
+              service("YouTube Music", status: L("Tarayıcıda aç", "Open in browser"), tint: .red) {
                 ZStack {
                   Circle().fill(Color.red.gradient)
                   Circle().stroke(Color.white, lineWidth: 1.6).padding(10)
@@ -313,21 +354,17 @@ struct MediaPane: View {
                     .offset(x: 1)
                 }.frame(width: 48, height: 48)
               }
-            }.accessibilityLabel("YouTube Music, Web")
+            }.accessibilityLabel("YouTube Music, " + L("Tarayıcıda aç", "Open in browser"))
           }.buttonStyle(WidgetButton())
-          if session.failed != nil {
-            Text(
-              L(
-                "Otomasyon iznini kontrol edip tekrar dene.",
-                "Check Automation permission and try again.")
-            ).font(.caption).foregroundStyle(.orange)
+          if let failure = session.failed {
+            Text(failure.message).font(.caption).foregroundStyle(.orange)
           } else if launchError {
             Text(L("Uygulama açılamadı", "Could not launch app")).font(.caption)
           } else {
             Text(
               L(
-                "Oynatma kontrolleri masaüstü uygulaması gerektirir.",
-                "Playback controls require the desktop app.")
+                "Bağlanınca parça bilgileri okunur ve oynatma denetlenir.",
+                "Connect to read track details and control playback.")
             ).font(.caption).foregroundStyle(subdued)
           }
         }
@@ -353,7 +390,8 @@ struct MediaPane: View {
           NowPlayingCover(session: session, size: 76)
         }.help(source.rawValue)
         VStack(alignment: .leading, spacing: 4) {
-          Text(t.name.isEmpty ? source.rawValue : t.name).font(.headline).lineLimit(2).help(t.name)
+          Text(t.name.isEmpty ? L("Çalan parça yok", "Nothing playing") : t.name).font(.headline)
+            .lineLimit(2).help(t.name)
           Text(t.artist.isEmpty ? source.rawValue : t.artist).foregroundStyle(subdued).font(
             .caption)
           if !t.album.isEmpty {
@@ -366,7 +404,8 @@ struct MediaPane: View {
         } label: {
           Image(systemName: "eject.fill").frame(width: 30, height: 30).background(
             tile, in: Circle())
-        }.help(L("Bağlantıyı kes", "Disconnect"))
+        }.help(L("Bağlantıyı kes", "Disconnect")).accessibilityLabel(
+          L("Bağlantıyı kes", "Disconnect"))
       }
       if t.duration > 0 {
         HStack {
@@ -381,19 +420,20 @@ struct MediaPane: View {
           session.refresh(.previous)
         } label: {
           Image(systemName: "backward.end.fill").frame(width: 32, height: 32)
-        }.help(L("Önceki", "Previous"))
+        }.help(L("Önceki", "Previous")).accessibilityLabel(L("Önceki", "Previous"))
         Button {
           session.refresh(.toggle)
         } label: {
           Image(systemName: t.playing ? "pause.fill" : "play.fill").frame(width: 44, height: 44)
             .background(source.accent, in: Circle()).foregroundStyle(
               light ? Color.white : Color.black)
-        }.help(t.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
+        }.help(t.playing ? L("Duraklat", "Pause") : L("Başlat", "Start")).accessibilityLabel(
+          t.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
         Button {
           session.refresh(.next)
         } label: {
           Image(systemName: "forward.end.fill").frame(width: 32, height: 32)
-        }.help(L("Sonraki", "Next"))
+        }.help(L("Sonraki", "Next")).accessibilityLabel(L("Sonraki", "Next"))
       }.disabled(session.busy).font(.title3).buttonStyle(WidgetButton())
     }.padding(16).background(
       LinearGradient(

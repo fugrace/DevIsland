@@ -1,5 +1,5 @@
-import Foundation
 import Darwin
+import Foundation
 
 struct Traffic: Equatable, Sendable {
   let received, sent: UInt64
@@ -21,10 +21,14 @@ struct NetworkSampler {
   }
 
   mutating func rates(_ current: [UInt32: Traffic]?, at now: Double) -> (Double?, Double?) {
-    defer { previous = current; last = now }
+    defer {
+      previous = current
+      last = now
+    }
     let elapsed = now - last
     guard let current, let previous, elapsed > 0 else { return (nil, nil) }
-    var download = 0.0, upload = 0.0
+    var download = 0.0
+    var upload = 0.0
     var matched = false
     for (key, value) in current {
       guard let old = previous[key], value.received >= old.received, value.sent >= old.sent
@@ -60,10 +64,13 @@ actor ProcessSampler {
     mach_timebase_info(&info)
     return Double(info.numer) / Double(info.denom)
   }()
-  static func usage(_ current: TaskReading, after old: TaskReading?, elapsed: Double,
-                    scale: Double = nanosPerTick) -> Double? {
+  static func usage(
+    _ current: TaskReading, after old: TaskReading?, elapsed: Double,
+    scale: Double = nanosPerTick
+  ) -> Double? {
     guard let old, old.start == current.start, current.start != 0,
-          current.time >= old.time, elapsed > 0 else { return nil }
+      current.time >= old.time, elapsed > 0
+    else { return nil }
     // A fully occupied core is 100%. Multithreaded processes may exceed it.
     return Double(current.time - old.time) * scale / (elapsed * 10_000_000)
   }
@@ -91,13 +98,15 @@ actor ProcessSampler {
       if Task.isCancelled { return nil }
       let item = taskReading(pid)
       guard item.start != 0, proc_pidpath(pid, &buffer, 4096) > 0 else { continue }
-      let path = String(cString: buffer)
+      let path = buffer.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
       let root = path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" }
       let key = root.flatMap { roots.contains($0) ? $0 : nil } ?? path
       let cpu = Self.usage(item, after: tasks[pid], elapsed: now - last)
       fresh[pid] = item
-      groups[key, default: []].append(ProcessSample(id: pid,
-        name: (path as NSString).lastPathComponent, cpu: cpu, ram: Double(item.memory)))
+      groups[key, default: []].append(
+        ProcessSample(
+          id: pid,
+          name: (path as NSString).lastPathComponent, cpu: cpu, ram: Double(item.memory)))
     }
     tasks = fresh
     last = now

@@ -30,19 +30,20 @@ extension Delegate {
     hover?.invalidate()
     prior = (m.open, m.tab, m.section)
     m.dragPreview = true
-    m.tab = 3
-    m.section = .shelf
+    m.navigate(.tools, to: .shelf)
     show()
-    var misses = 0
+    dragMisses = 0
     let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] timer in
       guard let self else {
         timer.invalidate()
         return
       }
-      let p = NSEvent.mouseLocation
-      let inside = self.nearBar(p) || self.bodyPanel.frame.insetBy(dx: -15, dy: -15).contains(p)
-      misses = inside && NSEvent.pressedMouseButtons & 1 != 0 ? 0 : misses + 1
-      if misses >= 4 { self.cancelPreview() }
+      MainActor.assumeIsolated {
+        let p = NSEvent.mouseLocation
+        let inside = self.nearBar(p) || self.bodyPanel.frame.insetBy(dx: -15, dy: -15).contains(p)
+        self.dragMisses = inside && NSEvent.pressedMouseButtons & 1 != 0 ? 0 : self.dragMisses + 1
+        if self.dragMisses >= 4 { self.cancelPreview() }
+      }
     }
     dragTimer = t
     RunLoop.main.add(t, forMode: .common)
@@ -58,7 +59,6 @@ extension Delegate {
     finishPreview()
     guard m.shelfOpen else { return }
     if !prior.open { hide() }
-    m.tab = prior.tab
-    m.section = prior.section
+    m.navigate(prior.tab, to: prior.section)
   }
 }

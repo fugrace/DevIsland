@@ -6,7 +6,7 @@ enum HomeCard: String, CaseIterable, Identifiable {
   var title: String {
     switch self {
     case .system: return L("Sistem", "System")
-    case .shortcuts: return L("Hızlı Erişim", "Shortcuts")
+    case .shortcuts: return L("Kısayollar", "Shortcuts")
     case .tools: return L("Araçlar", "Tools")
     case .network: return L("Ağ", "Network")
     case .media: return Module.media.title
@@ -65,25 +65,27 @@ struct HomeLayout {
 }
 extension Dashboard {
   var homeCards: some View {
-    HStack(spacing: 18) {
+    HStack(spacing: 14) {
       ForEach(m.layout.visible) { card in
-        if card != m.layout.visible.first { Divider() }
-        Group {
-          switch card {
-          case .system: system
-          case .tools: UtilityPreview(m: m)
-          case .network: NetworkPreview(m: m).frame(maxHeight: .infinity)
-          case .shortcuts: QuickAccess(m: m, library: m.library, preview: true)
-          case .media: HomeMedia(m: m, session: m.media)
-          }
-        }.frame(
-          width: card == .system ? 414 : 159, height: card == .system ? 242 : 230, alignment: .top)
+        if card == .system {
+          SystemCard(m: m).frame(width: 404)
+        } else {
+          Group {
+            switch card {
+            case .tools: UtilityPreview(m: m)
+            case .network: NetworkPreview(m: m)
+            case .shortcuts: QuickAccess(m: m, library: m.library, preview: true)
+            case .media: HomeMedia(m: m, session: m.media)
+            case .system: EmptyView()
+            }
+          }.panelCard().frame(width: 186)
+        }
       }
-    }.frame(height: 242)
+    }.frame(height: 248)
   }
 }
 struct HomeMedia: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   @ObservedObject var session: MediaSession
   var body: some View {
     VStack(spacing: 12) {
@@ -113,7 +115,7 @@ struct HomeMedia: View {
             session.refresh(.previous)
           } label: {
             Image(systemName: "backward.end.fill")
-          }.help(L("Önceki", "Previous"))
+          }.help(L("Önceki", "Previous")).accessibilityLabel(L("Önceki", "Previous"))
           Button {
             session.refresh(.toggle)
           } label: {
@@ -121,11 +123,13 @@ struct HomeMedia: View {
               width: 34, height: 34
             ).background(lilac, in: Circle()).foregroundStyle(light ? Color.white : Color.black)
           }.help(session.track.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
+            .accessibilityLabel(
+              session.track.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
           Button {
             session.refresh(.next)
           } label: {
             Image(systemName: "forward.end.fill")
-          }.help(L("Sonraki", "Next"))
+          }.help(L("Sonraki", "Next")).accessibilityLabel(L("Sonraki", "Next"))
         }.disabled(session.busy)
       } else {
         Button {

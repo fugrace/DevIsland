@@ -1,7 +1,14 @@
 import SwiftUI
 
 enum Indicator: Int, CaseIterable {
-  case cpu, ram, gpu, down, up, disk, swap, off
+  case cpu = 0
+  case ram = 1
+  case gpu = 2
+  case down = 3
+  case up = 4
+  case disk = 5
+  case swap = 6
+  case off = 7
   var name: String {
     [
       L("İşlemci", "CPU"), L("Bellek", "Memory"), "GPU", L("İndirme", "Download"),
@@ -14,28 +21,29 @@ enum Indicator: Int, CaseIterable {
       "arrow.left.arrow.right", "",
     ][rawValue]
   }
-  func level(_ m: Monitor) -> UsageLevel {
+  @MainActor func level(_ m: Monitor) -> UsageLevel {
     switch self {
-    case .cpu: return .cpu(m.cpu)
+    case .cpu: return .cpu(m.cpu ?? 0)
     case .gpu: return .cpu(m.gpu ?? 0)
     case .ram: return .pressure(m.pressure)
     default: return .normal
     }
   }
-  func value(_ m: Monitor) -> String {
+  @MainActor func value(_ m: Monitor) -> String {
     switch self {
-    case .cpu: return percent(String(Int(m.cpu.rounded())))
+    case .cpu: return m.cpu.map { percent($0) } ?? "—"
     case .ram:
+      guard let ram = m.ram else { return "—" }
       switch UserDefaults.standard.integer(forKey: "ramUnit") {
-      case 1: return "\(Int(m.ram/1_048_576)) MB"
-      case 2: return fmt(m.ram / gb) + " GB"
-      default: return percent(String(Int((100 * m.ram / capacity).rounded())))
+      case 1: return whole(ram / 1_048_576) + " MB"
+      case 2: return fmt(ram / gb) + " GB"
+      default: return percent(100 * ram / capacity)
       }
-    case .gpu: return m.gpu.map { percent(String(Int($0.rounded()))) } ?? "—"
-    case .down: return rate(m.down)
-    case .up: return rate(m.up)
-    case .disk: return bytes(m.disk)
-    case .swap: return bytes(m.swap)
+    case .gpu: return m.gpu.map { percent($0) } ?? "—"
+    case .down: return m.down.map(rate) ?? "—"
+    case .up: return m.up.map(rate) ?? "—"
+    case .disk: return m.disk.map(bytes) ?? "—"
+    case .swap: return m.swap.map(bytes) ?? "—"
     case .off: return ""
     }
   }
@@ -44,9 +52,10 @@ enum Indicator: Int, CaseIterable {
   }
 }
 struct Readout: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   let index: Int
   var body: some View {
+    let _ = m.preferencesVersion
     let metric = Indicator.slot(index)
     let value = metric.value(m)
     let level = metric.level(m)
@@ -59,7 +68,10 @@ struct Readout: View {
         Image(systemName: "chevron.down").foregroundStyle(subdued)
       }
     }.foregroundStyle(level.color(ink)).lineLimit(1).minimumScaleFactor(0.65).frame(width: 66).help(
-      metric.name + " " + value)
+      metric.name + " " + value
+    )
+    .accessibilityElement(children: .ignore).accessibilityLabel(metric.name).accessibilityValue(
+      value + " " + level.title)
   }
 }
 extension Monitor {
@@ -78,11 +90,11 @@ extension Monitor {
       prefs.set(old.rawValue, forKey: "slot\(1-index)")
     }
     prefs.set(indicator.rawValue, forKey: "slot\(index)")
-    objectWillChange.send()
+    preferencesChanged()
   }
 }
 struct BarSettings: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   @AppStorage("ramUnit") var unit = 0
   @AppStorage("refresh") var refresh = 0
   @AppStorage("showTimer") var showTimer = true
@@ -95,23 +107,24 @@ struct BarSettings: View {
         ForEach(options.indices, id: \.self) { i in
           Button {
             selection.wrappedValue = i
-            m.objectWillChange.send()
+            m.preferencesChanged()
           } label: {
             Text(options[i]).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 4)
               .frame(maxWidth: .infinity)
               .frame(height: 24).background(
                 selection.wrappedValue == i ? selected : .clear, in: Capsule()
               ).contentShape(Capsule())
-          }
+          }.accessibilityAddTraits(selection.wrappedValue == i ? .isSelected : [])
         }
       }.padding(3).frame(width: 238).background(tile, in: Capsule())
     }
   }
   var body: some View {
-    VStack(spacing: 12) {
+    let _ = m.preferencesVersion
+    VStack(spacing: 10) {
       HStack {
         Button {
-          m.editingBar = false
+          m.editor = nil
         } label: {
           Label(L("Geri", "Back"), systemImage: "chevron.backward")
         }.foregroundStyle(subdued)
@@ -163,7 +176,7 @@ struct BarSettings: View {
               .foregroundStyle(active ? tint : ink).background(
                 active ? tint.opacity(0.16) : tile, in: RoundedRectangle(cornerRadius: 8)
               ).contentShape(Rectangle())
-          }
+          }.accessibilityAddTraits(active ? .isSelected : [])
         }
       }
       Divider()
@@ -176,7 +189,12 @@ struct BarSettings: View {
           Text(L("Odak sayacını göster", "Show focus timer")).foregroundStyle(subdued)
           Spacer()
           Toggle(L("Odak sayacını göster", "Show focus timer"), isOn: $showTimer).labelsHidden()
-            .toggleStyle(.switch).controlSize(.small).tint(mint)
+            .toggleStyle(.switch).controlSize(.small).tint(mint).accessibilityIdentifier(
+              "focusTimerSwitch"
+            )
+            #if !DISTRIBUTION
+              .background(FocusBounds())
+            #endif
         }
       }
       Spacer(minLength: 0)

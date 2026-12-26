@@ -1,43 +1,27 @@
 import AppKit
 import IOKit
+import Observation
 import SwiftUI
 
 let gb = 1073741824.0
 let capacity = Double(ProcessInfo.processInfo.physicalMemory)
 let home = FileManager.default.homeDirectoryForCurrentUser.path
-func fmt(_ v: Double) -> String {
-  String(format: "%.1f", v).replacingOccurrences(of: ".", with: L(",", "."))
+func percent(_ value: Double, digits: Int = 0) -> String {
+  (value / 100).formatted(
+    .percent.locale(Language.locale).precision(.fractionLength(digits)).grouping(.never))
 }
-func bytes(_ v: Double) -> String { v >= gb ? fmt(v / gb) + " GB" : "\(Int(v/1_048_576)) MB" }
+func whole(_ value: Double) -> String {
+  Int(value).formatted(.number.locale(Language.locale).grouping(.never))
+}
+func fmt(_ v: Double) -> String {
+  v.formatted(.number.locale(Language.locale).precision(.fractionLength(1)).grouping(.never))
+}
+func bytes(_ v: Double) -> String { v >= gb ? fmt(v / gb) + " GB" : whole(v / 1_048_576) + " MB" }
 func rate(_ v: Double) -> String {
-  v > 1_048_576
-    ? fmt(v / 1_048_576) + L(" MB/sn", " MB/s") : "\(Int(v/1024))" + L(" KB/sn", " KB/s")
+  v >= 1_048_576
+    ? fmt(v / 1_048_576) + L(" MB/sn", " MB/s") : whole(v / 1024) + L(" KB/sn", " KB/s")
 }
 
-struct ProcessSample: Identifiable {
-  let id: Int32
-  let name: String
-  let cpu: Double
-  let ram: Double
-}
-struct Entry: Identifiable {
-  let id: String
-  let name: String
-  let icon: NSImage?
-  var cpu: Double = 0
-  var ram: Double = 0
-  var processes = [ProcessSample]()
-  func matches(_ query: String) -> Bool {
-    query.isEmpty || name.localizedStandardContains(query) || processes.contains {
-      $0.name.localizedStandardContains(query) || String($0.id) == query
-    }
-  }
-  mutating func add(_ sample: ProcessSample) {
-    processes.append(sample)
-    cpu += sample.cpu
-    ram += sample.ram
-  }
-}
 func graphics() -> Double? {
   let device = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"))
   guard device != 0 else { return nil }
@@ -48,57 +32,98 @@ func graphics() -> Double? {
     as? [String: Any]
   return stats?["Device Utilization %"] as? Double
 }
-class Monitor: ObservableObject {
-  @Published var editingHome = false
-  @Published var layout = HomeLayout(
+enum PanelTab: Int, CaseIterable, Identifiable {
+  case system, processes, shortcuts, tools, media
+  var id: Int { rawValue }
+}
+
+enum Editor { case home, bar }
+
+@MainActor @Observable
+final class Monitor {
+  var editor: Editor? { didSet { if editor != oldValue { visibilityChanged() } } }
+  var editingHome: Bool { editor == .home }
+  var editingBar: Bool { editor == .bar }
+  var preferencesVersion = 0
+  func preferencesChanged() {
+    preferencesVersion += 1
+    syncMedia()
+  }
+  var layout = HomeLayout(
     saved: UserDefaults.standard.array(forKey: "homeCards") as? [String])
   {
-    didSet { UserDefaults.standard.set(layout.cards.map { $0.rawValue }, forKey: "homeCards") }
+    didSet {
+      UserDefaults.standard.set(layout.cards.map { $0.rawValue }, forKey: "homeCards")
+      syncMedia()
+    }
   }
-  @Published var wide = false
+  var wide = false
+  static let panelHeight: CGFloat = 324
+  var normalMinutes = 25
   var panelWidth: CGFloat { wide ? 844 : 452 }
-  @Published var editingBar = false
   var reschedule: () -> Void = {}
-  @Published var section: Module?
-  @Published var files = [URL]()
-  var shelfOpen: Bool { open && !editingBar && tab == 3 && section == .shelf }
+  private(set) var section: Module?
+  var files = [URL]()
+  var shelfOpen: Bool { open && editor == nil && tab == .tools && section == .shelf }
 
   var dropAccepted: () -> Void = {}
   var dragEntered: () -> Void = {}
-  @Published var dragPreview = false
-  @Published var banner = ""
+  var dragPreview = false
+  var banner = ""
   var bannerReset: Timer?
   var reveal: () -> Void = {}
-  @Published var remaining = 1500
-  @Published var pomodoro = false
-  @Published var resting = false
-  @Published var rounds = 0
-  @Published var minutes = 25
-  @Published var deadline: Date?
+  var remaining = 1500
+  var pomodoro = false
+  var resting = false
+  var rounds = 0
+  var minutes = 25
+  var deadline: Date?
   var clock: Timer?
-  @Published var centered = true
+  var centered = true
   var notchWidth: CGFloat = 0
-  @Published var overClose = false
-  @Published var open = false
-  @Published var pinned = false
-  @Published var tab = 0
-  @Published var sortRAM = true
-  @Published var cpu = 0.0
-  @Published var ram = 0.0
-  @Published var gpu: Double?
-  @Published var swap = 0.0
-  @Published var pressure: Int32 = 0
-  @Published var down = 0.0
-  @Published var up = 0.0
-  @Published var disk = 0.0
-
-  @Published var message = ""
-  @Published var processQuery = ""
-  @Published var entries = [Entry]()
-  @Published var cpuHistory = [Double]()
-  @Published var ramHistory = [Double]()
-  var previous = measure(), last = ProcessInfo.processInfo.systemUptime
-  var tasks = [Int32: TaskReading](), taskTime = 0.0
+  var overClose = false
+  var open = false
+  var closing = false
+  var appearanceVersion = 0
+  var pinned = false
+  private(set) var tab = PanelTab.system
+  let processes = ProcessListModel()
+  func navigate(_ next: PanelTab, to detail: Module? = nil) {
+    guard next != .media || Module.media.enabled else { return }
+    section = next == .tools && detail?.enabled == true ? detail : nil
+    tab = next
+    if editor == nil { visibilityChanged() } else { editor = nil }
+  }
+  func syncMedia() {
+    let usesCard = wide && tab == .system && layout.visible.contains(.media)
+    media.visible(open && editor == nil && (tab == .media || usesCard))
+  }
+  private func visibilityChanged() {
+    if tab != .processes || editor != nil { processes.stop() }
+    syncMedia()
+    if open { update() }
+  }
+  func endSession() {
+    open = false
+    editor = nil
+    if section == .shelf { section = nil }
+    processes.stop(clearSearch: true)
+    media.visible(false)
+  }
+  var cpu: Double?
+  var ram: Double?
+  var gpu: Double?
+  var swap: Double?
+  var pressure: Int32 = 0
+  var down: Double?
+  var up: Double?
+  var disk: Double?
+  var message = ""
+  var cpuHistory = [Reading]()
+  var ramHistory = [Reading]()
+  private var previous = measure(false, false)
+  private var network = NetworkSampler()
+  private var diskTime = -Double.infinity
 
   let media = MediaSession()
   let library = Shortcuts()
@@ -110,70 +135,50 @@ class Monitor: ObservableObject {
     message = text
     reset?.invalidate()
     reset = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
-      self?.message = ""
+      MainActor.assumeIsolated { self?.message = "" }
     }
   }
+  private var lastSample = -Double.infinity
   func update() {
-    let s = measure()
+    let slots = [Indicator.slot(0), Indicator.slot(1)]
+    let system = open && editor == nil && tab == .system
+    let networkPreview =
+      open && wide && editingHome && layout.visible.contains(.network)
     let now = ProcessInfo.processInfo.systemUptime
-    let dt = max(0.01, now - last)
-    if s.total > previous.total && s.busy >= previous.busy {
-      cpu = min(100, 100 * Double(s.busy - previous.busy) / Double(s.total - previous.total))
+    if open && editor == nil && tab == .processes { processes.refresh() }
+    guard now - lastSample >= 0.1 else { return }
+    lastSample = now
+    let needSwap = system || slots.contains(.swap)
+    let sample = measure(needSwap, system || slots.contains(.ram))
+    if previous.total > 0 && sample.total > previous.total && sample.busy >= previous.busy {
+      let usage = min(
+        100, 100 * Double(sample.busy - previous.busy) / Double(sample.total - previous.total))
+      cpu = usage
+      cpuHistory.append(Reading(time: now, value: usage))
+    } else if sample.total == 0 {
+      cpu = nil
+      cpuHistory.removeAll()
     }
-    ram = s.ram
-    swap = s.swap
-    pressure = s.pressure
-    down = max(0, Double(s.down) - Double(previous.down)) / dt
-    up = max(0, Double(s.up) - Double(previous.up)) / dt
-    previous = s
-    last = now
-    cpuHistory = Array((cpuHistory + [cpu]).suffix(45))
-    ramHistory = Array((ramHistory + [100 * ram / capacity]).suffix(45))
-
-    let visible = [Indicator.slot(0), Indicator.slot(1)]
-    if open || visible.contains(.gpu) { gpu = graphics() }
-    if open || visible.contains(.disk) {
-      if let stat = try? FileManager.default.attributesOfFileSystem(forPath: home) {
-        disk = (stat[.systemFreeSize] as? NSNumber)?.doubleValue ?? 0
-      }
+    previous = sample
+    ram = sample.ram >= 0 ? sample.ram : nil
+    if let ram {
+      ramHistory.append(Reading(time: now, value: 100 * ram / capacity))
+    } else {
+      ramHistory.removeAll()
     }
-    if open && !editingBar && tab == 1 { sampleApps(now) }
-  }
-  func sampleApps(_ now: Double) {
-    var groups = [String: Entry]()
-    var fresh = [Int32: TaskReading]()
-    let elapsed = now - taskTime
-    let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-    var roots = [String: NSRunningApplication]()
-    for a in apps { if let path = a.bundleURL?.path { roots[path] = a } }
-    var pids = [Int32](repeating: 0, count: 8192)
-    let count = pids.withUnsafeMutableBytes { proc_listallpids($0.baseAddress, Int32($0.count)) }
-    for pid in pids.prefix(max(0, Int(count))) where pid > 0 {
-      let item = taskReading(pid)
-      guard item.start != 0 else { continue }
-      var buffer = [CChar](repeating: 0, count: 4096)
-      guard proc_pidpath(pid, &buffer, 4096) > 0 else { continue }
-      let path = String(cString: buffer)
-      let root = path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" }
-      let app = root.flatMap { roots[$0] }
-      let key = app?.bundleURL?.path ?? path
-      if groups[key] == nil {
-        groups[key] = Entry(
-          id: key, name: app?.localizedName ?? (path as NSString).lastPathComponent, icon: app?.icon
-        )
-      }
-      fresh[pid] = item
-      var cpuUsage = 0.0
-      if let old = tasks[pid], old.start == item.start, item.time >= old.time, elapsed > 0 {
-        cpuUsage = Double(item.time - old.time) / 1e7 / elapsed
-      }
-      groups[key]?.add(
-        ProcessSample(
-          id: pid, name: (path as NSString).lastPathComponent, cpu: cpuUsage,
-          ram: Double(item.memory)))
+    cpuHistory.removeAll { $0.time < now - 60 }
+    ramHistory.removeAll { $0.time < now - 60 }
+    if needSwap { swap = sample.swap >= 0 ? sample.swap : nil }
+    if pressure != sample.pressure { pressure = sample.pressure }
+    let needNetwork = system || networkPreview || slots.contains(.down) || slots.contains(.up)
+    let rates = network.rates(needNetwork ? NetworkSampler.read() : nil, at: now)
+    if down != rates.0 { down = rates.0 }
+    if up != rates.1 { up = rates.1 }
+    if system || slots.contains(.gpu) { gpu = graphics() }
+    if (system || slots.contains(.disk)) && now - diskTime >= 15 {
+      let stat = try? FileManager.default.attributesOfFileSystem(forPath: home)
+      disk = (stat?[.systemFreeSize] as? NSNumber)?.doubleValue
+      diskTime = now
     }
-    entries = Array(groups.values)
-    tasks = fresh
-    taskTime = now
   }
 }

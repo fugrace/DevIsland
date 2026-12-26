@@ -68,7 +68,7 @@ final class Shortcuts: ObservableObject {
   }
 }
 struct QuickAccess: View {
-  @ObservedObject var m: Monitor
+  let m: Monitor
   @ObservedObject var library: Shortcuts
   var preview = false
   @State private var editing = false
@@ -83,7 +83,7 @@ struct QuickAccess: View {
   private func choose() {
     m.picking = true
     let panel = NSOpenPanel()
-    panel.title = L("Hızlı Erişim", "Shortcuts")
+    panel.title = L("Kısayollar", "Shortcuts")
     panel.prompt = L("Ekle", "Add")
     panel.allowedContentTypes = [.applicationBundle]
     panel.allowsMultipleSelection = true
@@ -127,13 +127,13 @@ struct QuickAccess: View {
       "com.apple.Photos", "com.apple.Preview", "com.apple.calculator",
     ].map(Shortcut.init).filter { $0.url != nil }.prefix(6))
   private var favorites: some View {
-    VStack(spacing: 14) {
+    VStack(spacing: 9) {
       HStack {
         Button {
-          m.tab = 2
+          m.navigate(.shortcuts)
         } label: {
           HStack(spacing: 5) {
-            Text(L("Hızlı Erişim", "Shortcuts")).font(.headline)
+            Text(L("Kısayollar", "Shortcuts")).font(.headline)
             Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(subdued)
           }
         }
@@ -141,10 +141,12 @@ struct QuickAccess: View {
         Button(action: choose) {
           Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).frame(
             width: 24, height: 24
-          ).background(tile, in: Circle())
-        }.help(L("Uygulama ekle", "Add app"))
+          ).background(ink.opacity(0.08), in: Circle())
+        }.help(L("Uygulama ekle", "Add app")).accessibilityLabel(L("Uygulama ekle", "Add app"))
       }
       if library.items.isEmpty {
+        Text(L("Önerilenler", "Suggested")).font(.caption).foregroundStyle(subdued)
+          .frame(maxWidth: .infinity, alignment: .leading)
         LazyVGrid(
           columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 6
         ) {
@@ -152,7 +154,7 @@ struct QuickAccess: View {
             Button {
               if let url = app.url {
                 library.add([url])
-                m.notify(L("Eklenen", "Added") + " · " + app.name)
+                m.notify(String(format: L("%@ eklendi", "Added %@"), app.name))
               }
             } label: {
               Image(nsImage: app.image).resizable().scaledToFit().frame(width: 44, height: 44)
@@ -166,23 +168,23 @@ struct QuickAccess: View {
               .accessibilityLabel(L("Ekle", "Add") + " " + app.name)
           }
         }
+        Spacer(minLength: 0)
         Button(action: choose) {
           Label(L("Uygulama ekle", "Add app"), systemImage: "plus").font(
             .system(size: 12, weight: .semibold)
           ).padding(.horizontal, 13).frame(height: 30).background(mint, in: Capsule())
             .foregroundStyle(light ? Color.white : Color.black)
-        }.buttonStyle(WidgetButton())
-        Spacer(minLength: 0)
+        }.buttonStyle(WidgetButton()).lineLimit(1).minimumScaleFactor(0.8)
       } else {
         LazyVGrid(
           columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 9
         ) {
-          ForEach(library.items.prefix(9)) { item in
+          ForEach(library.items.prefix(m.message.isEmpty ? 9 : 6)) { item in
             Button {
               launch(item)
             } label: {
               Image(nsImage: item.image).resizable().scaledToFit().frame(width: 44, height: 44)
-                .padding(2).background(tile, in: RoundedRectangle(cornerRadius: 12))
+                .padding(2).background(ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
             }.buttonStyle(WidgetButton()).help(item.name).accessibilityLabel(item.name)
           }
         }
@@ -244,7 +246,8 @@ struct QuickAccess: View {
                     } label: {
                       Image(systemName: "minus.circle.fill").foregroundStyle(.red).frame(
                         width: 24, height: 20)
-                    }.help(L("Listeden kaldır", "Remove shortcut"))
+                    }.help(L("Listeden kaldır", "Remove shortcut")).accessibilityLabel(
+                      L("Listeden kaldır", "Remove shortcut"))
                     Button {
                       library.move(item.id, 1)
                     } label: {

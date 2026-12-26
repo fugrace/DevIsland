@@ -1,18 +1,22 @@
 import SwiftUI
 
 struct Graph: View {
-  let title: String, value: String, icon: String, color: Color, points: [Double]
+  let title: String, value: String, icon: String, color: Color, points: [Reading]
   @AppStorage("graphBars") var bars = false
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 5) {
         Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-        Text(title).font(.system(size: 12, weight: .semibold))
+        Text(title).lineLimit(1).minimumScaleFactor(0.78).font(.system(size: 12, weight: .semibold))
         Spacer()
-        if let latest = points.last {
+        if let first = points.first, let latest = points.last {
+          Text(
+            Duration.seconds(max(0, latest.time - first.time).rounded()).formatted(
+              .units(allowed: [.seconds], width: .narrow).locale(Language.locale))
+          ).font(.caption2.monospacedDigit()).foregroundStyle(subdued)
           ZStack {
             Circle().stroke(color.opacity(0.18), lineWidth: 2.5)
-            Circle().trim(from: 0, to: max(0, min(1, latest / 100))).stroke(
+            Circle().trim(from: 0, to: max(0, min(1, latest.value / 100))).stroke(
               color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
             ).rotationEffect(.degrees(-90))
           }.frame(width: 14, height: 14).accessibilityHidden(true)
@@ -33,7 +37,17 @@ struct Graph: View {
         RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(
           color.opacity(0.16), lineWidth: 0.7)
       )
-      .accessibilityElement(children: .combine)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(title)
+      .accessibilityValue(spoken)
+  }
+  private var spoken: String {
+    guard let first = points.first, let last = points.last else { return value }
+    let duration = Duration.seconds(max(0, last.time - first.time).rounded()).formatted(
+      .units(allowed: [.seconds], width: .wide).locale(Language.locale))
+    let change = last.value - first.value
+    return value + ", " + duration + ", " + (change > 0 ? "+" : "") + fmt(change) + " "
+      + L("yüzde puan", "percentage points")
   }
   private func draw(_ ctx: inout GraphicsContext, size: CGSize) {
     let w = size.width
@@ -47,22 +61,22 @@ struct Graph: View {
         guide, with: .color(color.opacity(0.18)),
         style: StrokeStyle(lineWidth: 0.65, dash: [2, 3]))
     }
-    let history = points.suffix(45)
-    let dx: CGFloat = (w - 8) / CGFloat(max(1, history.count - 1))
+    let history = points
+    guard let end = history.last?.time else { return }
     var coords: [CGPoint] = []
-    for (i, sample) in history.enumerated() {
-      let level: CGFloat = CGFloat(min(100.0, max(0.0, sample)) / 100.0)
-      let x: CGFloat = 4 + CGFloat(i) * dx
+    for sample in history {
+      let level: CGFloat = CGFloat(min(100.0, max(0.0, sample.value)) / 100.0)
+      let x: CGFloat = 4 + (w - 8) * (1 - min(60, max(0, end - sample.time)) / 60)
       let y: CGFloat = 4 + (h - 8) * (1 - level)
       coords.append(CGPoint(x: x, y: y))
     }
     guard let start = coords.first, let last = coords.last else { return }
     if bars {
-      let stride = w / CGFloat(history.count)
-      let width = min(6, stride * 0.68)
-      for (i, p) in coords.enumerated() {
+      let stride = w / 60
+      let width = max(1.5, min(6, stride * 0.72))
+      for p in coords {
         let rect = CGRect(
-          x: (CGFloat(i) + 0.5) * stride - width / 2, y: p.y, width: width, height: h - p.y)
+          x: p.x - width / 2, y: p.y, width: width, height: h - p.y)
         ctx.fill(
           Path(roundedRect: rect, cornerRadius: width / 2),
           with: .linearGradient(

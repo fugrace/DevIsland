@@ -2,7 +2,19 @@ import AppKit
 import ImageIO
 import SwiftUI
 
+private final class ArtworkRedirects: NSObject, URLSessionTaskDelegate {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest
+  ) async -> URLRequest? {
+    guard let url = request.url, Artwork.spotifyURL(url.absoluteString) != nil else { return nil }
+    return request
+  }
+}
+
 enum Artwork {
+  static let limit = 12 * 1024 * 1024
   static func spotifyURL(_ string: String) -> URL? {
     guard let url = URL(string: string), url.scheme == "https", let host = url.host?.lowercased(),
       url.user == nil, url.password == nil, url.port == nil,
@@ -12,7 +24,7 @@ enum Artwork {
     return url
   }
   static func thumbnail(_ data: Data) -> CGImage? {
-    guard data.count <= 12 * 1024 * 1024,
+    guard data.count <= limit,
       let source = CGImageSourceCreateWithData(data as CFData, nil)
     else { return nil }
     let options: [CFString: Any] = [
@@ -26,15 +38,30 @@ enum Artwork {
     config.urlCache = nil
     config.httpCookieStorage = nil
     config.timeoutIntervalForRequest = 8
-    return URLSession(configuration: config)
+    config.timeoutIntervalForResource = 15
+    return URLSession(configuration: config, delegate: ArtworkRedirects(), delegateQueue: nil)
   }()
   static func fetch(_ url: URL) async -> CGImage? {
-    guard let (data, response) = try? await session.data(from: url),
-      let http = response as? HTTPURLResponse, http.statusCode == 200,
-      let final = http.url, spotifyURL(final.absoluteString) != nil,
-      !Task.isCancelled
-    else { return nil }
-    return thumbnail(data)
+    guard spotifyURL(url.absoluteString) != nil else { return nil }
+    do {
+      let (bytes, response) = try await session.bytes(from: url)
+      guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+        let final = http.url, spotifyURL(final.absoluteString) != nil,
+        response.expectedContentLength <= limit
+      else {
+        bytes.task.cancel()
+        return nil
+      }
+      var data = Data()
+      for try await byte in bytes {
+        guard data.count < limit, !Task.isCancelled else {
+          bytes.task.cancel()
+          return nil
+        }
+        data.append(byte)
+      }
+      return Task.isCancelled ? nil : thumbnail(data)
+    } catch { return nil }
   }
 }
 
