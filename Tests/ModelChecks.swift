@@ -17,6 +17,7 @@
     }
     checkPlacement()
     checkTimer()
+    checkPlayback()
     precondition(Language.table.values.allSatisfy { $0.count == 11 })
     precondition(
       Language.detect(["xx", "tr-TR"]) == .turkish && Language.detect(["zz"]) == .english)

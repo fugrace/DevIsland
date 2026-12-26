@@ -215,7 +215,7 @@
         self.back()
         precondition(!self.m.open)
         print("Keyboard open and close passed")
-        self.quit()
+        checkSliderGesture { self.quit() }
       }
     }
   }

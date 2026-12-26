@@ -88,58 +88,78 @@ struct HomeMedia: View {
   let m: Monitor
   @ObservedObject var session: MediaSession
   var body: some View {
-    VStack(spacing: 12) {
+    let track = session.track
+    let accent = session.player?.accent ?? lilac
+    VStack(spacing: 4) {
       Button {
         m.openMedia()
       } label: {
-        VStack(spacing: 10) {
-          HStack {
-            Text(Module.media.title).font(.headline)
-            Spacer()
-            Image(systemName: "chevron.forward").font(.caption)
+        HStack {
+          Label(
+            session.player?.rawValue ?? Module.media.title,
+            systemImage: track.playing ? "waveform" : "music.note"
+          )
+          .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+          Spacer()
+          Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(subdued)
+        }.frame(height: 20).contentShape(Rectangle())
+      }
+      Spacer(minLength: 0)
+      Button {
+        m.openMedia()
+      } label: {
+        VStack(spacing: 4) {
+          if session.player == nil {
+            RecordSleeve(size: 90, tint: accent)
+          } else {
+            NowPlayingCover(session: session, size: 84)
           }
-          Spacer(minLength: 0)
-          NowPlayingCover(session: session, size: 64)
           Text(
-            session.track.name.isEmpty
-              ? session.player?.rawValue ?? "Spotify · Apple Music" : session.track.name
-          ).font(.system(size: 13, weight: .semibold)).lineLimit(2)
-          if !session.track.artist.isEmpty {
-            Text(session.track.artist).font(.caption).foregroundStyle(subdued).lineLimit(1)
-          }
-        }.contentShape(Rectangle())
+            track.name.isEmpty
+              ? (session.player == nil
+                ? "Spotify · Apple Music" : L("Çalan parça yok", "Nothing playing")) : track.name
+          )
+          .font(.system(size: 13, weight: .semibold)).help(track.name)
+          if !track.artist.isEmpty { Text(track.artist).font(.caption).foregroundStyle(subdued) }
+        }.frame(maxWidth: .infinity)
       }
       if session.player != nil {
-        HStack(spacing: 18) {
+        if track.seekable {
+          Playhead(
+            track: track, color: accent, seek: { session.seek($0, in: track) }, miniature: true
+          )
+          .padding(.horizontal, 6).zIndex(1)
+        }
+        HStack(spacing: 15) {
           Button {
             session.refresh(.previous)
           } label: {
-            Image(systemName: "backward.end.fill")
-          }.help(L("Önceki", "Previous")).accessibilityLabel(L("Önceki", "Previous"))
+            Image(systemName: "backward.end.fill").frame(width: 28, height: 30)
+          }.accessibilityLabel(L("Önceki", "Previous"))
           Button {
             session.refresh(.toggle)
           } label: {
-            Image(systemName: session.track.playing ? "pause.fill" : "play.fill").frame(
-              width: 34, height: 34
-            ).background(lilac, in: Circle()).foregroundStyle(light ? Color.white : Color.black)
-          }.help(session.track.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
-            .accessibilityLabel(
-              session.track.playing ? L("Duraklat", "Pause") : L("Başlat", "Start"))
+            Image(systemName: track.playing ? "pause.fill" : "play.fill").frame(
+              width: 32, height: 32
+            )
+            .background(accent, in: Circle()).foregroundStyle(light ? Color.white : Color.black)
+          }.accessibilityLabel(track.playing ? L("Duraklat", "Pause") : L("Oynat", "Play"))
           Button {
             session.refresh(.next)
           } label: {
-            Image(systemName: "forward.end.fill")
-          }.help(L("Sonraki", "Next")).accessibilityLabel(L("Sonraki", "Next"))
-        }.disabled(session.busy)
+            Image(systemName: "forward.end.fill").frame(width: 28, height: 30)
+          }.accessibilityLabel(L("Sonraki", "Next"))
+        }.environment(\.layoutDirection, .leftToRight)
       } else {
+        Spacer(minLength: 0)
         Button {
           m.openMedia()
         } label: {
-          Text(L("Bağlan", "Connect")).padding(.horizontal, 18).frame(height: 30).background(
-            tile, in: Capsule())
+          Text(L("Bağlan", "Connect")).padding(.horizontal, 18).frame(height: 30)
+            .background(accent.opacity(0.14), in: Capsule()).foregroundStyle(accent)
         }
       }
       Spacer(minLength: 0)
-    }
+    }.lineLimit(1).minimumScaleFactor(0.78)
   }
 }

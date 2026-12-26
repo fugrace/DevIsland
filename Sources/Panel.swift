@@ -118,6 +118,8 @@ struct Dashboard: View {
           Group {
             if m.wide && m.tab == .system {
               homeCards
+            } else if m.tab == .media {
+              MediaPane(session: m.media, wide: m.wide)
             } else if m.wide {
               HStack(spacing: 16) {
                 page.frame(width: 548)

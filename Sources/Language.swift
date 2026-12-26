@@ -46,6 +46,21 @@ enum Language: Int, CaseIterable {
   }
   static let table = Dictionary(
     uniqueKeysWithValues: """
+      Choose a player|选择播放器|प्लेयर चुनें|Elige un reproductor|اختر مشغلًا|Choisir un lecteur|প্লেয়ার বেছে নিন|Escolha um player|Pilih pemutar|پلیئر منتخب کریں|Выберите плеер
+      Playing|正在播放|चल रहा है|En reproducción|قيد التشغيل|En lecture|চলছে|Reproduzindo|Diputar|چل رہا ہے|Воспроизведение
+      Play|播放|चलाएँ|Reproducir|تشغيل|Lire|চালান|Reproduzir|Putar|چلائیں|Воспроизвести
+      Volume|音量|आवाज़|Volumen|مستوى الصوت|Volume|ভলিউম|Volume|Volume|آواز|Громкость
+      Mute|静音|आवाज़ बंद करें|Silenciar|كتم الصوت|Couper le son|শব্দ বন্ধ করুন|Silenciar|Bisukan|آواز بند کریں|Выключить звук
+      Unmute|取消静音|आवाज़ चालू करें|Activar sonido|إلغاء كتم الصوت|Rétablir le son|শব্দ চালু করুন|Ativar som|Bunyikan|آواز آن کریں|Включить звук
+      Shuffle|随机播放|फेरबदल|Aleatorio|تشغيل عشوائي|Lecture aléatoire|এলোমেলো চালান|Aleatório|Acak|بے ترتیب چلائیں|Перемешать
+      Repeat|重复播放|दोहराएँ|Repetir|تكرار|Répéter|পুনরাবৃত্তি|Repetir|Ulangi|دہرائیں|Повторять
+      Repeat one|单曲循环|एक गाना दोहराएँ|Repetir pista|تكرار المقطع|Répéter le morceau|একটি গান পুনরাবৃত্তি|Repetir faixa|Ulangi satu|ایک گانا دہرائیں|Повторять трек
+      Back 15 seconds|后退 15 秒|15 सेकंड पीछे|Retroceder 15 segundos|رجوع 15 ثانية|Reculer de 15 secondes|১৫ সেকেন্ড পিছনে|Voltar 15 segundos|Mundur 15 detik|15 سیکنڈ پیچھے|На 15 секунд назад
+      Forward 15 seconds|前进 15 秒|15 सेकंड आगे|Avanzar 15 segundos|تقديم 15 ثانية|Avancer de 15 secondes|১৫ সেকেন্ড সামনে|Avançar 15 segundos|Maju 15 detik|15 سیکنڈ آگے|На 15 секунд вперёд
+      Playback position|播放位置|प्लेबैक स्थिति|Posición de reproducción|موضع التشغيل|Position de lecture|প্লেব্যাক অবস্থান|Posição da reprodução|Posisi pemutaran|پلے بیک کی پوزیشن|Позиция воспроизведения
+      Duration|时长|अवधि|Duración|المدة|Durée|সময়কাল|Duração|Durasi|دورانیہ|Длительность
+      Time remaining|剩余时间|शेष समय|Tiempo restante|الوقت المتبقي|Temps restant|বাকি সময়|Tempo restante|Sisa waktu|باقی وقت|Оставшееся время
+      Player rejected this control.|播放器拒绝了该操作。|प्लेयर ने यह आदेश अस्वीकार किया।|El reproductor rechazó el comando.|رفض المشغل الأمر.|Le lecteur a refusé la commande.|প্লেয়ার এই নির্দেশ গ্রহণ করেনি।|O player recusou o comando.|Pemutar menolak perintah ini.|پلیئر نے حکم مسترد کر دیا۔|Плеер отклонил команду.
       percentage points|个百分点|प्रतिशत अंक|puntos porcentuales|نقطة مئوية|points de pourcentage|শতাংশ পয়েন্ট|pontos percentuais|poin persentase|فیصد پوائنٹس|процентных пункта
       ⌃⇧D unavailable|⌃⇧D 不可用|⌃⇧D उपलब्ध नहीं|⌃⇧D no disponible|⌃⇧D غير متاح|⌃⇧D indisponible|⌃⇧D উপলব্ধ নয়|⌃⇧D indisponível|⌃⇧D tidak tersedia|⌃⇧D دستیاب نہیں|⌃⇧D недоступно
       Suggested|推荐|सुझाए गए|Sugerencias|مقترحات|Suggestions|প্রস্তাবিত|Sugestões|Saran|تجاویز|Предложения

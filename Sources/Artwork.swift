@@ -80,3 +80,37 @@ struct NowPlayingCover: View {
     }
   }
 }
+
+// Downsample once per cover. Only the background uses this tint so the text
+// and controls keep their theme contrast even with a very light sleeve.
+extension Artwork {
+  static func tint(_ image: CGImage?) -> Color? {
+    guard let image else { return nil }
+    let size = 12
+    var rgba = [UInt8](repeating: 0, count: size * size * 4)
+    let drawn = rgba.withUnsafeMutableBytes { bytes in
+      guard
+        let context = CGContext(
+          data: bytes.baseAddress, width: size, height: size, bitsPerComponent: 8,
+          bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return false }
+      context.interpolationQuality = .medium
+      context.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
+      return true
+    }
+    guard drawn else { return nil }
+    var rgb = SIMD3<Double>(repeating: 0)
+    var weight = 0.0
+    for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i + 3] > 160 {
+      let pixel = SIMD3(Double(rgba[i]), Double(rgba[i + 1]), Double(rgba[i + 2])) / 255
+      let saturation = pixel.max() - pixel.min()
+      let w = saturation * saturation
+      rgb += pixel * w
+      weight += w
+    }
+    guard weight > 1 else { return nil }
+    rgb /= weight
+    return Color(red: rgb.x, green: rgb.y, blue: rgb.z)
+  }
+}
